@@ -1,5 +1,37 @@
 # Toulmin development progress
 
+## 2026-11-19 — PF1 onboarding input preflight and failed preparation
+
+- Researcher authorized the highest-priority NPU workflow finding: input preflight and
+  failure recovery. Reproduced plain-activity input, malformed creation input and overlapping
+  include diagnostics with three initially failing executable cases, then implemented fixes.
+- Creation input bytes/name are checked before explicit initialization. Existing carried
+  sources/capture metadata, pins, relationships, Brief markers and charter constraints are
+  checked before source inspection and repeated during actual preparation. Type errors point
+  to the correct input contract and unconfirmed-background alternative; prefix errors name
+  both paths without changing immutable policy. Source/packet/receipt formats are unchanged.
+- Ordinary exceptions before a new outer seal preserve this invocation's owned outer/child
+  directories under runs/preparation-failures/, with a failure.json and retained ignored
+  local-image paths. Reserve child names up front to cover publication errors before return.
+  Identity/ownership/collision checks protect foreign files and old archives; sealed proposals
+  remain for inspection. Process/archival interruptions retain explicit incomplete diagnostics.
+  Retained --init roots have supported retry guidance, rather than a failing identical retry.
+- Targeted tests: 19 new fault/preflight cases and 107 intake/project compatibility cases
+  passed on temporary fixtures. The first full run exposed a pre-existing handoff test's
+  assumption that same-second UUID paths sort by creation time (2,469 passed, one failed).
+  Corrected the test with both deterministic UUID orders and exact applied source checks;
+  30 decide/preparation cases passed. No production handoff behavior changed. Final full
+  regression: all 2,471 collected nodes ran once across eight shards and passed. Locked
+  offline dev+tui sync, Ruff lint/format, mypy (138 modules), CLI help, published-doc/hash
+  and whitespace checks passed. Logs: /tmp/toulmin-pf1-validation/verified-1795080976.
+- Scope: no native/model calls, source changes, research rulings or edits to the real NPU
+  workspace. No historical incomplete records are swept. Updated onboarding/contract docs,
+  packaged copies and additive released hashes; existing v1/v2 records need no migration.
+- Session ID: 01a192fa-a22e-7531-86d7-7f1fe4c99753 (CODEX_THREAD_ID environment).
+  No push requested. Scoped delivery verified from 00f18c2 in /tmp/toulmin-onboarding-preflight;
+  implementation, tests and records commit together. Next: use the improved errors/retry
+  guidance during later intake. Existing NPU files and protected compatibility fixtures are untouched.
+
 ## 2026-11-19 — Readable decide, second batch
 
 - Decision: "按你的建议，推送并开始第二批" (0e720fb pushed first).

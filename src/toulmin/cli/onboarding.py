@@ -21,6 +21,7 @@ from toulmin.core.scope import Scope
 from toulmin.core.sources import SOURCE_ID, InspectionPolicy, read_source_catalog
 from toulmin.protocols import workspace_onboarding as packets
 from toulmin.protocols.context_change import propose_overview, propose_source_role
+from toulmin.protocols.project_creation import parse_input, preflight
 
 source_app = typer.Typer(
     help="Inspect shared sources, propose roles, upgrade v1 or bind local paths.",
@@ -119,7 +120,19 @@ def onboard_command(
         raise typer.BadParameter("overview aliases are mutually exclusive")
     if work_at is None and (working_source_id or register_working_source):
         raise typer.BadParameter("working source ID requires --work-at TARGET")
+    initialized = False
     try:
+        project_raw = project_input.read_bytes() if project_input is not None else None
+        if project_raw is not None:
+            assert project is not None
+            parse_input(project_raw, project, str(project_input))
+            if not init and (root / "WORKSPACE.md").is_file():
+                preflight(root, project, project_raw)
+        workspace_file = workspace_overview or (overview if project is None else None)
+        child_file = project_overview or (overview if project is not None else None)
+        workspace_body = workspace_file.read_text(encoding="utf-8") if workspace_file else None
+        child_body = child_file.read_bytes() if child_file else None
+        charter_raw = charter_input.read_bytes() if charter_input else None
         inspection = (
             InspectionPolicy(tuple(include or ()), tuple(exclude or ()))
             if include is not None or exclude is not None
@@ -150,20 +163,19 @@ def onboard_command(
                     f"roots or .git alone; omit --init for C"
                 )
             initialize_workspace(root)
+            initialized = True
         elif not (root / "WORKSPACE.md").is_file():
             raise FormatError(f"{root}: workspace missing; use --init only for a new empty root")
-        workspace_file = workspace_overview or (overview if project is None else None)
-        child_file = project_overview or (overview if project is not None else None)
         result = onboarding.prepare(
             root,
             selected,
             project,
             mode=("B" if project else "A") if init else "C",
             work_at=work_at,
-            project_input=project_input.read_bytes() if project_input else None,
-            workspace_body=workspace_file.read_text(encoding="utf-8") if workspace_file else None,
-            project_overview=child_file.read_bytes() if child_file else None,
-            charter_input=charter_input.read_bytes() if charter_input else None,
+            project_input=project_raw,
+            workspace_body=workspace_body,
+            project_overview=child_body,
+            charter_input=charter_raw,
             source_id=source_id,
             register_source=register_source,
             working_source_id=working_source_id,
@@ -172,7 +184,17 @@ def onboard_command(
         )
         _show(root, result)
     except (OSError, ValueError) as error:
-        raise _error(error) from error
+        failure = _error(error)
+        if initialized:
+            typer.echo(
+                f"Workspace initialization retained at {root.absolute()}. To repeat this A/B "
+                "intake unchanged, choose another empty --root with --init. To add the child "
+                "here, omit --init (Mode C) and propose workspace charter/overview separately. "
+                "Workspace-only sources use source add --workspace. "
+                "No initialized files were deleted.",
+                err=True,
+            )
+        raise failure from error
 
 
 @source_app.command("list")

@@ -42,6 +42,7 @@ from toulmin.core.sources import (
 )
 from toulmin.core.workspace_onboarding import HEADINGS, Loaded, canonical, overview
 from toulmin.protocols import workspace_onboarding as protocol
+from toulmin.protocols.project_creation import preflight
 
 DEFAULT_ORIGIN = {"kind": "model", "model": None, "session_id": None}
 
@@ -331,6 +332,8 @@ def prepare(
         raise FormatError(
             f"projects/{project}: occupied, even if empty or damaged; choose a new child name"
         )
+    if project is not None:
+        preflight(root, project, project_input if project_input is not None else _input(project))
     at = utc_text(datetime.now(UTC))
     kind = {
         "onboarding": "onboard",

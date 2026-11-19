@@ -87,10 +87,12 @@
   ],
   "framework/workspace-onboarding-contract.md": [
     "0dbf1e6e3e4f35f511ab01b26d668116bdc26b0fc06741d7f4888fd717d4bcf6",
+    "55454cd25b9ec253b4e1fc074684f0c4d0e07c0eaade66a05ac0c4382d3bfed8",
     "d27a54e041ec13c87b7b0de22f43c82c0a2d61df34b377d90268c3613ecb76fd"
   ],
   "framework/onboarding.md": [
     "1d079ec5f4a694de041ebaaff73b201eaa30d0a8f9a8a6b88742e8e0d2695df3",
+    "bc268be0ac4f353c200d7afb8550f40e4038b3a3491efe6c1a93affa20efc298",
     "df3fd7336467176ba00c3f732d68ab580992d98990941801cc8b8d5787f6d52f"
   ],
   "framework/monorepo-onboarding.md": [

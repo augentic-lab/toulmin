@@ -185,7 +185,16 @@ def _sources(
         data = path.read_bytes()
         capture = None
         if ACTIVITY_PATH.fullmatch(source.path):
-            activity = validate_activity(decode(data, str(path)))
+            try:
+                activity = validate_activity(decode(data, str(path)))
+            except FormatError as error:
+                raise FormatError(
+                    f"{error}\n{source.path}: a cited activity requires a structured "
+                    "workspace-activity record (framework/workspace-formats.md section 5). "
+                    "Keep plain unconfirmed notes unchanged and reference them as unconfirmed "
+                    "background in the initial Brief, outside the typed sources list. "
+                    "Adding --- alone does not supply the required provenance and capture fields."
+                ) from error
             if activity.coverage != source.coverage:
                 raise FormatError(
                     f"{source.path}: coverage: the activity record says {activity.coverage}, "

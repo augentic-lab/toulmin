@@ -6,6 +6,7 @@ re-observes a moving source into new output.
 """
 
 import difflib
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,6 +39,7 @@ from toulmin.core.workspace_onboarding import (
     owners,
 )
 from toulmin.protocols import project_creation
+from toulmin.protocols.preparation import preparing
 from toulmin.protocols.workspace_change import _repository, receipt_for
 
 
@@ -88,8 +90,35 @@ def seal_packet(
     repository = _repository(root)
     if journal.pending(repository):
         raise FormatError("workspace publication incomplete; replay its exact apply first")
+    child_token = uuid.uuid4().hex if project_input is not None else None
+    stamp = datetime.fromisoformat(data["created"]).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+    child = f"runs/{stamp}-project-{child_token}" if child_token is not None else None
+    with preparing(repository, directory, child):
+        return _seal_packet(
+            root,
+            directory,
+            data,
+            effects,
+            artifacts,
+            project_input=project_input,
+            child_token=child_token,
+        )
+
+
+def _seal_packet(
+    root: Path,
+    directory: str,
+    data: dict[str, Any],
+    effects: dict[str, bytes],
+    artifacts: dict[str, bytes],
+    *,
+    project_input: bytes | None,
+    child_token: str | None,
+) -> Outcome:
+    repository = _repository(root)
+    if journal.pending(repository):
+        raise FormatError("workspace publication incomplete; replay its exact apply first")
     folder = repository.path(directory)
-    folder.mkdir()
     token = directory.rsplit("-", 1)[1]
     inputs = list(data["inputs"])
     preconditions = list(data["preconditions"])
@@ -158,6 +187,7 @@ def seal_packet(
             data["project"],
             input_path,
             datetime.fromisoformat(data["created"]),
+            token=child_token,
             owner=directory,
             locked=True,
         )
@@ -168,8 +198,8 @@ def seal_packet(
         preconditions.append(item)
     data = {**data, "images": specs, "inputs": inputs, "preconditions": preconditions}
     raw = canonical(data)
-    # Validate everything before publishing the final seal. The archive remains visibly
-    # incomplete if a failure interrupts preparation; no confirmed target is written.
+    # Only a valid outer seal offers the operation for review. Ordinary failures archive
+    # this attempt; process death still leaves explicit incomplete-preparation diagnostics.
     from toulmin.core.workspace_onboarding import envelope
 
     envelope(raw, directory)

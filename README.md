@@ -666,6 +666,10 @@ mode C. Overall understanding/shared sources belong to the workspace; ordinary d
 maintenance and engineering need no placeholder child, Claim or Spec. Native source selection,
 permissions, Chief kickoff and scientific approval remain separate choices.
 
+Intake checks creation inputs and carried-source metadata before packet preparation.
+Ordinary pre-seal failures are preserved outside the decision queue with a diagnostic and
+retry instructions. See [input preflight and failed preparation](docs/onboarding.md#input-preflight-and-failed-preparation-pf1).
+
 For a new external-source Codex scope, choose `--codex-sandbox workspace-write` or `inherit`
 once explicitly or in the terminal. New v4 context keeps local paths/manifest/ack in ignored
 .aoe metadata; read the announced local.json for its executable receipt command. Working-source

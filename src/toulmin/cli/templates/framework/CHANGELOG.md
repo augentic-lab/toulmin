@@ -1,5 +1,10 @@
 # Framework changes
 
+- PF1 intake preparation (2026-11-19): earlier creation/source/pin checks and actionable
+  input/inspection errors; this attempt's ordinary pre-seal failures are preserved under
+  runs/preparation-failures/ and are not queued. Sealed and interrupted records retain
+  their existing inspection/recovery boundaries. --init errors keep workspace scaffolds.
+
 - Readable decide, second batch (2026-11-19): intake, review and handoff screens in the same
   blocks, and `g` to apply a listed group of alike items, each with its own outcome.
 

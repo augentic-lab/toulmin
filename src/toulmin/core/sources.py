@@ -179,11 +179,15 @@ class InspectionPolicy:
                     )
                 if path in seen:
                     raise FormatError(f"inspection.{name}: duplicate prefix {path!r}")
-                if name == "include" and any(
-                    path.startswith(other + "/") or other.startswith(path + "/") for other in seen
-                ):
-                    # Overlaps make caller ordering misleading and consume enumeration budget twice.
-                    raise FormatError("inspection.include: overlapping prefixes are redundant")
+                if name == "include":
+                    for other in sorted(seen):
+                        if path.startswith(other + "/") or other.startswith(path + "/"):
+                            # Overlaps obscure priority and consume the enumeration budget twice.
+                            raise FormatError(
+                                f"inspection.include: overlapping prefixes {other!r} and {path!r} "
+                                "are redundant; choose non-overlapping include prefixes "
+                                "and preview again"
+                            )
                 seen.add(path)
 
     def to_data(self) -> dict[str, list[str]]:

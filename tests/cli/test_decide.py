@@ -1,7 +1,9 @@
 """WX4: ``toulmin decide`` walks pending items one at a time; temporary workbenches only."""
 
 import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -185,21 +187,39 @@ def test_a_changed_summary_is_not_regenerated(root):
     assert not (root / "sessions").exists() or not list((root / "sessions").glob("*.md"))
 
 
-def test_project_handoffs_are_decided_and_stale_ones_not_offered(workbench, monkeypatch):
-    first = draft_handoff(workbench, "demo").relative_to(workbench).as_posix()
-    second = draft_handoff(workbench, "demo").relative_to(workbench).as_posix()
+@pytest.mark.parametrize("tokens", [("0", "f"), ("f", "0")])
+def test_project_handoffs_are_decided_and_stale_ones_not_offered(workbench, monkeypatch, tokens):
+    sequence = iter(tokens)
+    ticks = iter(range(2))
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 11, 18, 10, tzinfo=UTC) + timedelta(microseconds=next(ticks))
+
+    with monkeypatch.context() as patch:
+        patch.setattr("toulmin.protocols.handoff.datetime", Clock)
+        patch.setattr(
+            "toulmin.protocols.handoff.uuid4", lambda: SimpleNamespace(hex=next(sequence) * 32)
+        )
+        first = draft_handoff(workbench, "demo").relative_to(workbench).as_posix()
+        second = draft_handoff(workbench, "demo").relative_to(workbench).as_posix()
+    # Same-second paths sort by UUID, not creation order; verify either deterministic order.
+    expected = sorted((first, second))[0]
     monkeypatch.setenv("TOULMIN_ACTOR", "Tianchi YU")
     result = run(workbench, "a\n")
     assert result.exit_code == 0, result.output
-    assert f"Project handoff: {first}" in result.output
+    assert f"Project handoff: {expected}" in result.output
     assert "superseded by the handoff of this project applied in this run" in result.output
     project = (workbench / "projects/demo/PROJECT.md").read_text()
     assert "last_handoff: " in project and "last_handoff: null" not in project
+    records = list((workbench / "projects/demo/sessions").glob("*.md"))
+    assert len(records) == 1
+    assert decode(records[0].read_bytes()).header["source_draft"] == expected
     # Both drafts are now stale or applied: nothing is offered again.
     again = run(workbench)
     assert "Nothing awaits your decision." in again.output
     assert "Not offered: 1 stale handoff draft(s)" in again.output
-    assert second
 
 
 def test_a_failing_item_is_reported_and_the_walk_continues(root, pending, monkeypatch):

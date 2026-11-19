@@ -695,6 +695,31 @@ archive observations before publishing the final outer seal. Private preparation
 uses the existing ignored workspace prepare directories; incomplete preparation
 is reported, not auto-applied or repaired by readers.
 
+PF1 preparation refinement (2026-11-19): parse caller creation input before initialization,
+and preflight its existing source/capture/pin/relationship/charter dependencies before source
+inspection. The final child preparer repeats validation under the writer lock. This changes
+validation timing and diagnostics, not any sealed v1/v2 input, packet or receipt format.
+
+An ordinary exception before a new outer seal archives **only this invocation's** owned
+outer directory and, if published, its reserved owned child together under
+`runs/preparation-failures/<original-outer-name>/`. A `failure.json` working record stores
+`kind: preparation-failure`, UTC `recorded_at`, `original`, reserved `creation` (or null),
+`error_type`, `error`, and `local_images` paths. Archived subdirectories retain their
+original basenames and bytes; ownership markers are not rewritten. Ignored local images
+remain at their recorded ignored paths, never copied into tracked failure records. This
+record is neither an envelope nor a receipt and is outside packet discovery. Older readers
+ignore this path family; no existing data, hashes or receipts need migration.
+
+Check directory identity and child ownership before moving either directory; never overwrite
+an archive or relocate a pre-existing/sealed proposal. A seal appearing before an fsync/load
+error keeps the proposal in place for inspection. Process termination can still leave the
+specified unsealed/orphan diagnostics; interruption during archival can leave directories
+at their recorded original or archive paths. An archival error reports both the preparation
+and preservation failure and leaves remaining evidence for inspection. No automatic sweep
+of historical incomplete records, application, deletion or invented receipt is permitted.
+Explicitly initialized workspace scaffolds are preserved; retry A/B in another empty root
+or continue with the supported existing-workspace operations in onboarding.md.
+
 The **outer seal** authenticates the marker hash in inputs/preconditions and the
 child seal in `creation`. At first apply, the marker must match both its pinned
 bytes and this outer directory; recovery validates those same sealed dependencies

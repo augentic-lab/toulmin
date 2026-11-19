@@ -61,6 +61,47 @@ from toulmin.protocols.workspace_change import (
 GITKEEP = (*DIRECTORIES.values(), "sessions")
 
 
+def parse_input(data: bytes, name: str, location: str = "project input") -> CreationInput:
+    """Validate caller input before initialization or source inspection; never write."""
+    try:
+        if len(data) > MAX_BYTES:
+            raise FormatError(f"{location}: input exceeds {MAX_BYTES} bytes; shorten the input")
+        value = validate_creation_input(decode(data, location))
+        if value.project != name:
+            raise FormatError(
+                f"{location}: project: the input creates {value.project}, the command names {name}"
+            )
+        return value
+    except FormatError as error:
+        raise FormatError(
+            f"{error}\nExpected a v1 project-creation-input; use "
+            "framework/workspace-formats.md section 9. A summary, Brief or sealed packet "
+            "is not a creation input. Preserve the original and prepare a separate input."
+        ) from error
+
+
+def preflight(root: Path, name: str, data: bytes) -> CreationInput:
+    """Check existing caller dependencies before preparing an enclosing packet.
+
+    Generated inventory references are added later. Propose repeats checks under the
+    writer lock so this early check cannot authorize changed sources, pins or targets.
+    """
+    value = parse_input(data, name)
+    repository = _repository(root)
+    occupied = _occupied(repository, name, None)
+    if occupied is not None:
+        raise FormatError(occupied)
+    problems = _relationship_problems(repository, value)
+    problems += marker_errors(repository, None, value.brief, "project input (initial Brief)")
+    if problems:
+        raise FormatError("; ".join(problems))
+    render_charter(value)
+    _sources(repository, value.sources)
+    for pin in value.pins:
+        _pin(repository, pin.resource, pin.revision, pin.sha256)
+    return value
+
+
 @dataclass(frozen=True)
 class CreationLoaded:
     directory: str
@@ -108,14 +149,8 @@ def propose(
     ):
         raise FormatError(f"{relative}: input: a creation input lives in root runs/drafts/")
     data = repository.path(relative, "file").read_bytes()
-    if len(data) > MAX_BYTES:
-        raise FormatError(f"{relative}: input exceeds {MAX_BYTES} bytes; shorten the input")
     location = str(repository.root / relative)
-    value = validate_creation_input(decode(data, location))
-    if value.project != name:
-        raise FormatError(
-            f"{relative}: project: the input creates {value.project}, the command names {name}"
-        )
+    value = parse_input(data, name, location)
     moment = (now or datetime.now(UTC)).astimezone(UTC)
     token = token or uuid.uuid4().hex
     directory = f"runs/{moment.strftime('%Y%m%dT%H%M%SZ')}-project-{token}"

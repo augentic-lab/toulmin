@@ -39,6 +39,35 @@ validation experiment frame acceptance. Omitting this input for an explicit requ
 child retains the provisional compatibility framing, shown in full for review. Omitting
 `--project` creates no child; neither a sole child nor source basename supplies one.
 
+## Input preflight and failed preparation (PF1)
+
+Project input syntax/name and file readability are checked before explicit initialization.
+In an existing workspace, carried sources, their activity capture metadata, resource pins,
+relationships and charter constraints are checked before source inspection. Preparation
+rechecks those dependencies; passing preflight is not permission to apply changed data.
+
+A cited `runs/<stamp>-.../activity.md` needs the structured **workspace-activity** fields
+in workspace-formats section 5, including honest capture coverage. It is still unconfirmed.
+Plain working notes remain valid observations: keep them unchanged and reference them as
+unconfirmed background in the initial Brief, outside the typed `sources` list. A standalone
+summary/Brief is not a v1 `project-creation-input`; use section 9's separate input shape.
+Overlapping inspection prefixes are rejected with both paths named; revise and preview
+the selection rather than silently changing an immutable inspection policy.
+
+If an ordinary exception aborts a new preparation before its outer seal, Toulmin preserves
+that attempt and its owned child packet under `runs/preparation-failures/<original-name>/`.
+`failure.json` records the original paths, error and any retained ignored local-image paths.
+The archive is diagnostic evidence, not an applicable proposal; status/decide do not queue it.
+Fix the reported cause and prepare a fresh packet. Prior archives are never overwritten.
+Sealed proposals, older incomplete preparations and foreign/replaced directories are never
+automatically moved. Forced interruption or an archival I/O/ownership failure preserves the
+remaining files and reports the condition for inspection; it does not fabricate recovery.
+
+Explicit initialization is retained after a later error. To repeat A/B unchanged, use
+another empty `--root` with `--init`. To create a child in the retained workspace use Mode C
+without `--init`; propose workspace overview/charter separately. Workspace-only source
+additions use `source add --workspace`. Toulmin never deletes the initialized workspace.
+
 ## Understanding and source roles
 
 ### Large repositories and component-focused inspection (MI1)

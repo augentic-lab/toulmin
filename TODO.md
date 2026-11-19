@@ -573,3 +573,17 @@ workspace for final trials; original source data is preserved.
 - [ ] PE1 researcher trial — Try listing/selection on a workspace with projects and judge
   usability. Automated tests and a read-only observation of a project-free workspace do
   not establish this ruling. No data migration or research-stage change is involved.
+
+### PF — Onboarding input preflight and failed preparation (2026-11-19)
+
+- [x] PF1 — Validate creation input before initialization and existing carried sources,
+  activity capture, pins, relationships and charter before inspection/preparation. Preserve
+  strict source semantics; name overlapping prefixes and provide actionable type guidance.
+  Acceptance: the two NPU failures reject early without packet writes; no silent conversion
+  of notes or immutable inspection selection; valid structured unconfirmed activities work.
+- [x] PF1 — Archive only this invocation's ordinary pre-seal failure under
+  runs/preparation-failures/, with original paths/error and owned child bytes preserved.
+  Acceptance: status stays valid and decide queues no failed attempt; fresh retry succeeds;
+  sealed proposals, foreign ownership/identity and old archives are preserved; forced
+  interruption/archival failure retains explicit diagnostics. Explain retained --init
+  workspace and supported retry modes. No existing records migrated or automatically swept.
