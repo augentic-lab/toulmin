@@ -1,5 +1,18 @@
 # Toulmin development progress
 
+## 2026-11-23 — Publish PF1 and report current work
+
+- Researcher authorized push. Clean main was one commit ahead; `git push origin main`
+  published verified PF1 commit 79bafed successfully (remote advanced from 00f18c2).
+- This session has no running development subagents; tracked child agents are completed.
+  No new development task was started. PF1 and PE1 implementation are complete; researcher
+  usability trials remain pending. The next proposed scope is a derived workspace progress/
+  continuation view, followed by reviewed multi-project setup; neither has started here.
+- Verification: inspected Git status/log, TODO and the live agent tree. Documentation-only
+  record; whitespace/diff checks run, code tests not repeated. PF1's recorded 2,471-test
+  full regression remains the implementation evidence. This record is committed/pushed
+  with the authorized publication. Session: 01a192fa-a22e-7531-86d7-7f1fe4c99753.
+
 ## 2026-11-19 — PF1 onboarding input preflight and failed preparation
 
 - Researcher authorized the highest-priority NPU workflow finding: input preflight and
