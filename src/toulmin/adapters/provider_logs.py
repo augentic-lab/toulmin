@@ -117,7 +117,7 @@ class SessionUsage:
 
     requests: int | None  # model requests counted (Claude logs); None when the log has no count
     input_tokens: int  # all input, cached included
-    cached_input_tokens: int
+    cached_input_tokens: int | None  # None when the native report omits aggregate cached input
     output_tokens: int
     context_tokens: int | None  # input of the latest request: the context now carried
     context_window: int | None

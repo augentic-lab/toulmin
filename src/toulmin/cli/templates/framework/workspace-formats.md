@@ -965,6 +965,20 @@ hand, then reruns. Readers show completed, pending and failed effects separately
 
 Bindings, snapshots and receipts are L3 operational records with no research authority.
 
+GM2 adds the optional L3 agent value `antigravity` without changing binding versions
+1–4 or context/receipt schemas. Each such session has an ignored scope-local
+`.aoe/antigravity/<nonce>/` launcher, pinned configuration/owner, sanitized runtime
+status, generation history and create-only context identity pins. The public AoE
+command identifies this exact launcher; cwd, profile, AoE ID and process generation
+must match. These machine-local records are not research objects or synced state.
+When the initial native UUID is empty, a local context pin ties the immutable
+null-ID context to the first UUID reported by that same launch generation. A different
+conversation or an unidentified generation change requires new context; an old
+receipt is never transferred. Known-UUID contexts can survive exact native resume.
+Missing/corrupt metadata is reported without repair. No L1/L2 migration is required;
+older clients reject the unfamiliar agent value. See `docs/gemini-native.md` in the
+development repository for the documented native interfaces and recovery boundaries.
+
 Binding version 2 (JSON), written for every new binding:
 
 | Field | Meaning |

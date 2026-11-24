@@ -220,8 +220,8 @@ record their URL and checksum in `runs/` instead.
 ## 7. Boundaries that do not change
 
 For optional Gemini independent reviews, see [Gemini review setup](gemini-review.md).
-Gemini uses Antigravity CLI (`agy`); it does not yet replace the Codex/Claude session
-opened by `toulmin open`.
+Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
+`toulmin open --agent antigravity`; see [native setup and recovery](gemini-native.md).
 
 - The agent only proposes. Every formal change is applied by you in `decide` or with
   `--confirm`; agreeing in chat records nothing.

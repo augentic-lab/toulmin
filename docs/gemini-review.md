@@ -3,7 +3,8 @@
 Gemini is an optional model for `review`, `crossval` and `synthesize`, through the
 Antigravity CLI (`agy`). Its adapter name is `antigravity`; a workspace alias such as
 `gemini` names your selected model. This is separate from Chief's existing Antigravity
-worker. Native `toulmin open`/AoE research bindings still accept Codex and Claude only.
+worker. [GM2](gemini-native.md) separately supports native `toulmin open`/AoE research
+bindings; native sessions use the normal agy configuration rather than GM1 isolation.
 
 ## Choose the supported subscription entry
 

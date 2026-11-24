@@ -1,7 +1,7 @@
 # Toulmin
 
 Toulmin is a research workbench for one researcher. You think through a research direction
-with an AI agent (Codex or Claude) in a terminal session; Toulmin keeps the outcome in plain
+with an AI agent (Codex, Claude or Gemini through Antigravity CLI) in a terminal session; Toulmin keeps the outcome in plain
 files — the direction, shared materials, session summaries and, per project, the Claims,
 Evidence and Objections — and changes them only when you decide. Agents propose; you confirm.
 
@@ -180,7 +180,7 @@ outside every workbench:
 actor = "Your Name"     # default for --confirmed-by
 [aoe]
 profile = "main"        # AoE profile for new sessions
-agent = "codex"         # native CLI for new sessions: codex or claude
+agent = "codex"         # native CLI for new sessions: codex, claude or antigravity
 attach = true           # attach after open
 ```
 
@@ -193,23 +193,30 @@ is not the current directory; an explicit `--root` (even `.`) is used as given. 
 actor only supplies attribution: every application still needs `--confirm`.
 
 Toulmin chooses the native CLI, not the model: the model is whatever that CLI is configured to
-use. `aoe status` and `open` show it under BINDING as the native session log reported it, e.g.
+use. `aoe status` and `open` show it under BINDING as the native session reports it, e.g.
 `Model: gpt-6-luna, effort medium (reported by the codex session log)`, or `not yet reported`
 before the first turn. Only the model name and effort are read from `$CODEX_HOME/sessions/`
 or `$CLAUDE_CONFIG_DIR/projects/` (defaults `~/.codex`, `~/.claude`); change the model in the
 CLI's own configuration. A Tokens line shows the same log's totals for the bound session (input,
 cached input, output and, when logged, the current context): a session near its context window is a
 good moment for a handoff and `--new-session`.
+Antigravity reports these through its scoped native status callback instead of a log
+scan; cumulative cached input is shown as `not reported` when unavailable.
 
 ## Research sessions in AoE (lower-level commands)
 
-Use AoE's native Codex/Claude sessions with Toulmin's file-based research state.
+Use AoE's native Codex, Claude or Antigravity/Gemini sessions with Toulmin's file-based research state.
 This entry needs Python/Toulmin and an installed, configured AoE; it does not require Textual.
 Create a workbench with `toulmin init` first. From a shell:
 
 ```sh
 toulmin aoe open tail-latency --root /path/to/research --profile main --attach
 ```
+
+For Gemini, add `--agent antigravity` to `open` (workspace or project) after installing
+and signing in to `agy`. [GM2 native setup and recovery](docs/gemini-native.md) describes
+its scoped launcher, status receipts and model/usage reporting. This is separate from
+[GM1 independent reviews](docs/gemini-review.md). Unmanaged agy sessions cannot be bound.
 
 `open` creates or reuses one project binding. `--attach` explicitly enters its native terminal;
 without it, the command prints the state and stays in your current shell. Native folder-trust,
@@ -478,8 +485,8 @@ Codex loads `$CODEX_HOME/AGENTS.md` in every session, so the template points Cod
 
 Optional Gemini reviews use `adapter = "antigravity"` and the logged-in `agy` CLI,
 with a fresh HOME, denied tool access and an explicit model from `agy models`.
-See [Gemini review setup and boundaries](docs/gemini-review.md). This does not add
-Gemini to default rounds or native `toulmin open` sessions.
+See [Gemini review setup and boundaries](docs/gemini-review.md). Gemini is opt-in for
+rounds; [native `toulmin open` support](docs/gemini-native.md) is a separate integration.
 
 ## Synthesize and cross-validate
 

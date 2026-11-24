@@ -14,11 +14,12 @@ from typing import Any
 
 import typer
 
+from toulmin.adapters.aoe import NATIVE_AGENTS
 from toulmin.core.workspace import CHARTER_FILE
 
 ACTOR_VARIABLE = "TOULMIN_ACTOR"
 PROFILE_VARIABLE = "AGENT_OF_EMPIRES_PROFILE"
-AGENTS = ("codex", "claude")
+AGENTS = NATIVE_AGENTS
 DEFAULT_PROFILE = "main"
 DEFAULT_AGENT = "codex"
 PROFILE_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -26,7 +27,7 @@ EXAMPLE = """\
 actor = "Your Name"     # default for --confirmed-by
 [aoe]
 profile = "main"        # AoE profile for new sessions
-agent = "codex"         # native CLI for new sessions: codex or claude
+agent = "codex"         # native CLI for new sessions: codex, claude or antigravity
 attach = true           # attach after open
 """
 
@@ -88,7 +89,7 @@ def load_settings() -> Settings:
         raise SettingsError(f"{path}: aoe.profile must match [A-Za-z0-9_-]{{1,64}}")
     agent = _text(aoe.get("agent"), "aoe.agent", path)
     if agent is not None and agent not in AGENTS:
-        raise SettingsError(f"{path}: aoe.agent must be codex or claude")
+        raise SettingsError(f"{path}: aoe.agent must be codex, claude or antigravity")
     attach = aoe.get("attach")
     if attach is not None and not isinstance(attach, bool):
         raise SettingsError(f"{path}: aoe.attach must be true or false")

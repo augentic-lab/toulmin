@@ -1,4 +1,4 @@
-"""L3 AoE binding and checked context delivery, without owning agent processes."""
+"""L3 AoE binding and checked context delivery; AoE owns the session lifecycle."""
 
 from __future__ import annotations
 
@@ -14,9 +14,11 @@ from contextlib import AbstractContextManager, ExitStack
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 from uuid import uuid4
 
-from toulmin.adapters.aoe import AoEClient, AoEError, AoESession, settling
+from toulmin.adapters import antigravity_native
+from toulmin.adapters.aoe import NATIVE_AGENTS, AoEClient, AoEError, AoESession, settling
 from toulmin.adapters.provider_logs import (
     ModelReport,
     SessionUsage,
@@ -99,6 +101,10 @@ V1_FIELDS = (
 V2_FIELDS = ("scope", "title", *(name for name in V1_FIELDS if name != "project"))
 V3_FIELDS = (*V2_FIELDS, "cwd", "source_id", "source_identity", "cwd_identity")
 V4_FIELDS = (*V3_FIELDS, "catalog_sha256", "definition_sha256")
+
+
+class _CodexLaunchOptions(TypedDict, total=False):
+    codex_sandbox: str
 
 
 @dataclass(frozen=True)
@@ -463,7 +469,7 @@ class AoEWorkspace:
                 not allow_moved and binding.root != str(self.root)
             ):
                 raise ValueError("binding belongs to another location; explicitly bind --replace")
-            if binding.delivery not in DELIVERY_STATES or binding.agent not in {"codex", "claude"}:
+            if binding.delivery not in DELIVERY_STATES or binding.agent not in NATIVE_AGENTS:
                 raise ValueError("invalid binding agent/delivery state")
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", binding.profile):
                 raise ValueError("invalid binding profile")
@@ -527,6 +533,52 @@ class AoEWorkspace:
             raise FormatError("Profile differs from binding; use explicit bind --replace")
         return client
 
+    def _observed(self, session: AoESession, profile: str, *, claim: bool = False) -> AoESession:
+        if session.tool != "antigravity":
+            return session
+        if claim:
+            antigravity_native.claim(self.directory, session.command, session.id, profile)
+        observed = antigravity_native.observe(
+            self.directory, session.command, session.id, profile, cwd=session.path
+        )
+        if session.agent_session_id and session.agent_session_id != observed.conversation:
+            raise FormatError("AoE and Antigravity report different native conversation identities")
+        return replace(session, agent_session_id=observed.conversation)
+
+    def _show(
+        self, client: AoEClient, session_id: str, *, claim: bool = False, fresh: bool = False
+    ) -> AoESession:
+        session = self._observed(client.show(session_id), client.profile, claim=claim)
+        if fresh and session.tool == "antigravity":
+            observation = antigravity_native.fresh(self._native(session, client.profile))
+            session = replace(session, agent_session_id=observation.conversation)
+        return session
+
+    def _native(self, session: AoESession, profile: str) -> antigravity_native.Observation:
+        return antigravity_native.observe(
+            self.directory, session.command, session.id, profile, cwd=session.path
+        )
+
+    def _same_identity(self, session: AoESession, binding: Binding) -> bool:
+        if binding.agent != "antigravity" or binding.context is None:
+            return session.agent_session_id == binding.provider_session_id
+        observed = self._native(session, binding.profile)
+        return antigravity_native.matches(observed, binding.token, binding.provider_session_id)
+
+    def _ready(self, client: AoEClient, session_id: str) -> tuple[bool, str]:
+        ready, reason = client.ready(session_id)
+        if not ready:
+            return ready, reason
+        binding = self._read()
+        if binding is None or binding.agent != "antigravity":
+            return ready, reason
+        session = self._show(client, session_id)
+        if session.tool == "antigravity":
+            observation = antigravity_native.fresh(self._native(session, client.profile))
+            ready, reason = observation.ready()
+            return client.ready(session_id) if ready else (ready, reason)
+        return ready, reason
+
     def _check_session(self, session: AoESession, binding: Binding | None = None) -> None:
         source = self._source()
         if binding and binding.version in {3, 4}:
@@ -561,8 +613,10 @@ class AoEWorkspace:
                     else "A workspace session's path must be the workbench root"
                 )
             )
-        if session.tool not in {"codex", "claude"}:
-            raise FormatError("Research bindings require a native codex or claude session")
+        if session.tool not in NATIVE_AGENTS:
+            raise FormatError(
+                "Research bindings require a native codex, claude or antigravity session"
+            )
         if binding and (session.id != binding.session_id or session.tool != binding.agent):
             raise FormatError("AoE session identity/tool differs from saved binding")
         if session.state != "live":
@@ -617,6 +671,17 @@ class AoEWorkspace:
         )  # fmt: skip
 
     def _context(self, binding: Binding, state: ResearchState | WorkspaceState) -> Binding:
+        prepared = self._prepare_context(binding, state)
+        if prepared.agent == "antigravity" and prepared.session_id and prepared.token:
+            session = self._show(self._client(prepared), prepared.session_id)
+            observed = self._native(session, prepared.profile)
+            if observed.runtime.get("generation"):
+                antigravity_native.pin(
+                    observed, prepared.token, prepared=prepared.delivery == "prepared"
+                )
+        return prepared
+
+    def _prepare_context(self, binding: Binding, state: ResearchState | WorkspaceState) -> Binding:
         if binding.version == 4:
             from toulmin.application.source_context import prepare_context
 
@@ -904,9 +969,17 @@ class AoEWorkspace:
 
     def _sync_identity(self, binding: Binding, session: AoESession) -> Binding:
         current = session.agent_session_id
+        if binding.agent == "antigravity" and binding.context and binding.token:
+            observed = self._native(session, binding.profile)
+            if binding.delivery == "prepared":
+                if not observed.runtime.get("generation"):
+                    return binding
+                antigravity_native.pin(observed, binding.token, prepared=True)
+        if binding.agent == "antigravity" and self._same_identity(session, binding):
+            return binding
         if binding.provider_session_id and not current:
             raise FormatError("Native session identity unavailable; reopen AoE before refreshing")
-        if current != binding.provider_session_id:
+        if current != binding.provider_session_id or binding.agent == "antigravity":
             binding = replace(
                 binding,
                 provider_session_id=current,
@@ -941,14 +1014,20 @@ class AoEWorkspace:
             ):
                 return
             self._verify_context(binding)
-            ready, reason = client.ready(binding.session_id)
+            ready, reason = self._ready(client, binding.session_id)
             if not ready:
                 self._save(replace(binding, message="Context not sent: " + reason))
                 return
-            observed = client.show(binding.session_id)
+            observed = self._show(client, binding.session_id)
             self._check_session(observed, binding)
             self._checkout_available(client, observed.id)
-            if observed.agent_session_id != binding.provider_session_id:
+            if binding.agent == "antigravity" and binding.token:
+                antigravity_native.pin(
+                    self._native(observed, binding.profile),
+                    binding.token,
+                    prepared=binding.delivery == "prepared",
+                )
+            if not self._same_identity(observed, binding):
                 raise FormatError("Native conversation changed before delivery; run refresh again")
             if self._state().fingerprint != binding.fingerprint:
                 raise FormatError("Research changed before delivery; run refresh again")
@@ -1002,6 +1081,7 @@ class AoEWorkspace:
             )
         diagnostics: list[str] = []
         session = None
+        observation = None
         try:
             binding = self._read()
         except FormatError as error:
@@ -1025,9 +1105,11 @@ class AoEWorkspace:
             try:
                 if binding.session_id is None:
                     raise FormatError("Context has no bound native session")
-                session = self._client(binding).show(binding.session_id)
+                session = self._show(self._client(binding), binding.session_id)
                 self._check_session(session, binding)
-                if session.agent_session_id != binding.provider_session_id:
+                if binding.agent == "antigravity":
+                    observation = self._native(session, binding.profile)
+                if not self._same_identity(session, binding):
                     status = "native conversation changed or unknown; refresh required"
                 elif not session.agent_session_id and status == "acknowledged":
                     status = "acknowledged; native identity unavailable"
@@ -1042,8 +1124,12 @@ class AoEWorkspace:
             status,
             tuple(diagnostics),
             self.root / binding.context / "context.md" if binding.context else None,
-            reported_model(binding.agent, native or binding.provider_session_id),
-            reported_usage(binding.agent, native or binding.provider_session_id),
+            observation.model()
+            if observation
+            else reported_model(binding.agent, native or binding.provider_session_id),
+            observation.usage()
+            if observation
+            else reported_usage(binding.agent, native or binding.provider_session_id),
         )
 
     def bind(
@@ -1053,7 +1139,11 @@ class AoEWorkspace:
             self._state()
             previous = self._read(allow_moved=replace_existing)
             client = self.client or self._client(previous)
-            session = client.show(session_id) if session_id else client.current()
+            session = self._observed(
+                client.show(session_id) if session_id else client.current(),
+                client.profile,
+                claim=True,
+            )
             self._check_session(session)
             if (
                 previous
@@ -1130,10 +1220,10 @@ class AoEWorkspace:
         Without ``agent`` a new session uses the replaced binding's agent, else
         ``fallback_agent``. An existing binding keeps its own agent.
         """
-        if agent is not None and agent not in {"codex", "claude"}:
-            raise FormatError("Native agent must be codex or claude")
-        if fallback_agent not in {"codex", "claude"}:
-            raise FormatError("Native agent must be codex or claude")
+        if agent is not None and agent not in NATIVE_AGENTS:
+            raise FormatError("Native agent must be codex, claude or antigravity")
+        if fallback_agent not in NATIVE_AGENTS:
+            raise FormatError("Native agent must be codex, claude or antigravity")
         if codex_sandbox is not None:
             native_policy.validate_mode(codex_sandbox)
         choice = None
@@ -1168,20 +1258,46 @@ class AoEWorkspace:
                     binding, codex_sandbox, require_choice=choose_codex_sandbox is not None
                 )
                 self._checkout_available(client)
+                launcher = (
+                    antigravity_native.prepare(
+                        self.root,
+                        self.directory,
+                        self.project,
+                        Path(binding.cwd) if binding.cwd else self.root,
+                        client.profile,
+                    )
+                    if agent == "antigravity"
+                    else None
+                )
                 if replaced is not None and replaced.version == 4:
                     history = self.repository.path(self.binding_relative).parent / "bindings"
                     history.mkdir(exist_ok=True)
                     write_atomic(history / f"{uuid4().hex}.json", self.binding_path.read_bytes())
                 self._save(binding)
                 try:
-                    if binding.version == 1:
+                    if agent == "antigravity":
+                        assert launcher is not None
+                        session = client.create(
+                            Path(binding.cwd) if binding.cwd else self.root,
+                            self.project,
+                            agent,
+                            title=binding.title or f"Toulmin: {self.project}",
+                            add_directory=self.root if binding.version in {3, 4} else None,
+                            native_launcher=launcher,
+                        )
+                        antigravity_native.claim(
+                            self.directory, session.command, session.id, client.profile
+                        )
+                    elif binding.version == 1:
                         assert self.project is not None
                         session = client.create(self.root, self.project, agent)
                     elif binding.version in {3, 4}:
                         # Only opted-in launches add a sandbox argument. Keeping it out
                         # of the binding preserves v1/v2/v3 and manually configured AoE
                         # sessions. AoE persists --extra-args for resume/restart.
-                        options = {"codex_sandbox": sandbox} if sandbox == "workspace-write" else {}
+                        options: _CodexLaunchOptions = (
+                            {"codex_sandbox": sandbox} if sandbox == "workspace-write" else {}
+                        )
                         session = client.create(
                             Path(binding.cwd) if binding.cwd else self.root,
                             self.project,
@@ -1219,7 +1335,9 @@ class AoEWorkspace:
                 )
                 self._save(binding)
             assert binding.session_id is not None
-            session = client.show(binding.session_id)
+            session = self._show(
+                client, binding.session_id, claim=binding.agent == "antigravity", fresh=True
+            )
             self._check_session(session, binding)
             self._checkout_available(client, session.id)
             self._unique(client.profile, session.id)
@@ -1423,7 +1541,7 @@ class AoEWorkspace:
         """
         deadline = time.monotonic() + self.startup_wait
         while True:
-            ready, reason = client.ready(session_id)
+            ready, reason = self._ready(client, session_id)
             if ready or not settling(reason) or time.monotonic() >= deadline:
                 return
             time.sleep(self.startup_poll)
@@ -1491,7 +1609,7 @@ class AoEWorkspace:
             ):
                 raise FormatError("Startup context changed; automatic delivery stopped")
             client = self._client(binding)
-            session = client.show(binding.session_id)
+            session = self._show(client, binding.session_id, fresh=True)
             self._check_session(session, binding)
             binding = self._sync_identity(binding, session)
             binding = self._context(binding, self._state())
@@ -1518,9 +1636,9 @@ class AoEWorkspace:
         assert binding.session_id is not None
         try:
             client = self._client(binding)
-            session = client.show(binding.session_id)
+            session = self._show(client, binding.session_id)
             self._check_session(session, binding)
-            ready, reason = client.ready(binding.session_id)
+            ready, reason = self._ready(client, binding.session_id)
             if not ready:
                 return False, reason
             client.send(binding.session_id, message)
@@ -1536,6 +1654,13 @@ class AoEWorkspace:
             self._verify_context(binding)
             if self._state().fingerprint != binding.fingerprint:
                 raise FormatError("Context is stale; refresh before acknowledging")
+            if binding.agent == "antigravity":
+                if binding.session_id is None:
+                    raise FormatError("Context has no bound native session")
+                session = self._show(self._client(binding), binding.session_id, fresh=True)
+                self._check_session(session, binding)
+                if not self._same_identity(session, binding):
+                    raise FormatError("Native identity changed; refresh before acknowledging")
             if binding.delivery == "acknowledged":
                 return self.status(check_session=False)
             if binding.version == 4:
@@ -1543,9 +1668,9 @@ class AoEWorkspace:
 
                 if binding.session_id is None:
                     raise FormatError("Context has no bound native session")
-                session = self._client(binding).show(binding.session_id)
+                session = self._show(self._client(binding), binding.session_id)
                 self._check_session(session, binding)
-                if session.agent_session_id != binding.provider_session_id:
+                if not self._same_identity(session, binding):
                     raise FormatError("Native identity changed; refresh before acknowledging")
                 acknowledge(self, binding)
                 return self.status(check_session=False)

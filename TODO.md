@@ -4,7 +4,8 @@
 
 Researcher authorized the minimal independent adapter and one bounded same-input
 comparison. Personal subscriptions now use Antigravity CLI, not the retired Gemini
-CLI consumer login. Native AoE bindings and Chief expansion are separate follow-ups.
+CLI consumer login. GM2 adds optional native AoE research entry; Chief expansion
+remains separate.
 
 - [x] GM1 — Optional `antigravity` adapter for Gemini review/crossval/synthesis, with
   an explicit model, fresh isolated HOME/workspace, login-token-only copying, denied
@@ -17,12 +18,14 @@ CLI consumer login. Native AoE bindings and Chief expansion are separate follow-
 - [x] Researcher scope ruling (2026-11-24) — Real-project use is not needed now;
   technical availability is sufficient to move on. The real-project trial is deferred,
   not a prerequisite for further development. No comparative-quality ruling is implied.
-- [ ] GM2 (proposed, not authorized) — Optional Antigravity/Gemini native research entry
+- [x] GM2 (authorized 2026-11-24) — Optional Antigravity/Gemini native research entry
   through `toulmin open`: workspace/project selection, exact session binding/reuse,
   checked readiness/context delivery/receipt, handoff/recovery and available native
   model/usage reporting. Verify on temporary workspaces; no real-project trial required.
   Adapt agy's identity and prompt behavior explicitly; retain Codex/Claude compatibility.
-  Chief changes remain separate. Feature implementation awaits a separate instruction.
+  Chief changes remain separate. Implemented with scoped launchers/native status receipts;
+  live temporary two-scope receipts, reuse, exact restart, handoffs and rebuilding passed.
+  Final regression: 2,549 cases passed. Technical evidence, not real-project acceptance.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

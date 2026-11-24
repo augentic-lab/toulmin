@@ -115,10 +115,12 @@ def _model_line(model: ModelReport | None, agent: str) -> str:
     if model is None:
         return "Model: not yet reported (the native CLI's own configured default applies)"
     effort = f", effort {model.effort}" if model.effort else ""
+    if agent == "antigravity":
+        return f"Model: {model.model}{effort} (reported by the native status receipt)"
     return f"Model: {model.model}{effort} (reported by the {agent} session log)"
 
 
-def _usage_line(usage: SessionUsage) -> str:
+def _usage_line(usage: SessionUsage, agent: str | None = None) -> str:
     """The native conversation's tokens so far (R6); a long one is worth a handoff."""
     requests = f"{usage.requests} requests, " if usage.requests is not None else ""
     context = ""
@@ -126,14 +128,17 @@ def _usage_line(usage: SessionUsage) -> str:
         context = f"; context now {_size(usage.context_tokens)}"
         if usage.context_window:
             context += f" of {_size(usage.context_window)}"
+    source = "native status receipt" if agent == "antigravity" else "session log"
     return (
         f"Tokens: {requests}input {_size(usage.input_tokens)} (cached "
         f"{_size(usage.cached_input_tokens)}), output {_size(usage.output_tokens)}{context} "
-        "(from the session log)"
+        f"(from the {source})"
     )
 
 
-def _size(value: int) -> str:
+def _size(value: int | None) -> str:
+    if value is None:
+        return "not reported"
     return f"{value / 1e6:.2f}M" if value >= 1e6 else f"{value / 1e3:.1f}k"
 
 
@@ -187,7 +192,7 @@ def _present(
             say(f"Title: {binding.title} | binding version {binding.version}")
         say(_model_line(view.model, binding.agent))
         if view.usage is not None:
-            say(_usage_line(view.usage))
+            say(_usage_line(view.usage, binding.agent))
         if view.session is not None:
             say(f"Session state: {view.session.state} | status: {view.session.status or 'unknown'}")
     say(f"\nCONTEXT\n{view.context_status}")
@@ -296,7 +301,7 @@ Agent = Annotated[
     str | None,
     typer.Option(
         "--agent",
-        help="Native CLI for a new session: codex or claude. Default: the replaced binding's, "
+        help="Native CLI: codex, claude or antigravity (agy). Default: the replaced binding's, "
         "then the config, then codex. An existing session keeps its own.",
     ),
 ]
@@ -400,7 +405,7 @@ def open_scope(
 ) -> None:
     """Shared by ``aoe open`` and ``toulmin open``: flags first, then preferences."""
     if agent is not None and agent not in AGENTS:
-        raise typer.BadParameter("expected codex or claude", param_hint="--agent")
+        raise typer.BadParameter("expected codex, claude or antigravity", param_hint="--agent")
     if codex_sandbox is not None:
         try:
             validate_mode(codex_sandbox)

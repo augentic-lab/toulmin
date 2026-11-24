@@ -284,6 +284,20 @@ The adapter owns neither the native terminal nor Chief tasks, and does not answe
 permission prompts. Handoff drafting/application reuse the existing explicit-confirmation,
 conflict and idempotency rules. Closing an external session cannot apply a handoff or gate.
 
+### GM2 optional native Gemini entry
+
+Reason: AoE can launch Antigravity CLI but cannot discover or verify its native resume
+target. L3 therefore uses a unique scoped launcher and agy's documented status-line
+callback to pin the public AoE identity, cwd, native UUID and live process generation.
+Readiness combines the empty composer with a fresh native idle report; operator-owned
+setup/authentication/permissions remain untouched. An initially empty UUID is tied
+only to that launch's first conversation, avoiding duplicate context delivery.
+Restart resumes that launcher's exact UUID, never shared recent-conversation state.
+Changed identity requires new context and receipt. Model/usage reports are display
+only; missing cumulative cached tokens stay unknown. Existing workspace/project
+handoff and confirmation rules, binding versions and L1/L2 formats are unchanged.
+Details and limits: `docs/gemini-native.md` in the development repository.
+
 ## Workspace-first contracts (WI1; implemented in parts from WI2)
 
 Reason: the researcher accepted the workspace-first state design, operation scheme and

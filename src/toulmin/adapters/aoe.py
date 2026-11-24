@@ -21,6 +21,7 @@ _PROFILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 _TIMEOUT = 15.0
 _CREATE_TIMEOUT = 45.0
 _QUIET_INTERVAL = 0.25
+NATIVE_AGENTS = ("codex", "claude", "antigravity")
 _BLOCKED = re.compile(
     r"trust (?:this|the)|do you trust|update (?:available|now)|upgrade|"
     r"permission|approve|approval|allow (?:once|always)|would you like|"
@@ -66,6 +67,7 @@ class AoESession:
     status: str | None = None
     agent_session_id: str | None = None
     title: str = ""
+    command: str | None = None  # public AoE command; GM2 attests its per-session launcher
 
 
 def _validate_id(value: str) -> str:
@@ -88,7 +90,7 @@ def _session(value: object) -> AoESession:
     if not path.is_absolute():
         raise AoEError("Malformed AoE session: path must be absolute")
     optional: dict[str, str | None] = {}
-    for key in ("status", "agent_session_id"):
+    for key in ("status", "agent_session_id", "command"):
         item = value.get(key)
         if item is not None and (not isinstance(item, str) or not item.strip() or "\x00" in item):
             raise AoEError(f"Malformed AoE session: {key} must be a nonempty string or null")
@@ -104,6 +106,7 @@ def _session(value: object) -> AoESession:
         optional["status"],
         optional["agent_session_id"],
         title,
+        optional["command"],
     )
 
 
@@ -235,6 +238,7 @@ class AoEClient:
         title: str | None = None,
         add_directory: Path | None = None,
         codex_sandbox: str | None = None,
+        native_launcher: Path | None = None,
     ) -> AoESession:
         """Create and launch one native session at ``root``; ``project`` None is the workspace."""
         try:
@@ -247,8 +251,17 @@ class AoEClient:
         title = title if title is not None else f"Toulmin: {project}"
         if not title.strip() or len(title) > 200 or any(ord(c) < 32 or c == "\x7f" for c in title):
             raise AoEError("AoE session title must be one printable line of at most 200 characters")
-        if agent not in ("codex", "claude"):
-            raise AoEError("AoE native agent must be codex or claude")
+        if agent not in NATIVE_AGENTS:
+            raise AoEError("AoE native agent must be codex, claude or antigravity")
+        if agent == "antigravity" and native_launcher is None:
+            raise AoEError("Antigravity requires a managed native launcher")
+        if native_launcher is not None and (
+            agent != "antigravity"
+            or not native_launcher.is_absolute()
+            or not native_launcher.is_file()
+            or native_launcher.is_symlink()
+        ):
+            raise AoEError("Native launcher must be a regular absolute Antigravity launcher")
         if codex_sandbox is not None and (
             codex_sandbox not in {"workspace-write", "inherit"}
             or agent != "codex"
@@ -291,6 +304,7 @@ class AoEClient:
             "--tool",
             agent,
             "--launch",
+            *(("--cmd-override", shlex.quote(str(native_launcher))) if native_launcher else ()),
             *extra,
             timeout=_CREATE_TIMEOUT,
         )
@@ -354,8 +368,8 @@ class AoEClient:
             return f"AoE session state is {session.state}, expected live"
         if session.status not in ("idle", "waiting"):
             return f"AoE status is {session.status or 'unavailable'}; open AoE and refresh"
-        if session.tool not in ("codex", "claude"):
-            return "Readiness supports native codex/claude only"
+        if session.tool not in NATIVE_AGENTS:
+            return "Readiness supports native codex/claude/antigravity only"
         return None
 
     @staticmethod
@@ -397,6 +411,17 @@ class AoEClient:
         tail = "\n".join(lines)
         if not tail.strip():
             return "Native capture is empty"
+        if tool == "antigravity":
+            # Onboarding and native permissions stay operator-owned, including a
+            # menu whose `>` selection looks like an ordinary composer prompt.
+            setup = "\n".join(rows[:kept][-45:])
+            if (
+                re.search(r"(?i)choose your color scheme", setup)
+                and "[Next]" in setup
+                or re.search(r"(?i)terms of service", setup)
+                and "[Done]" in setup
+            ):
+                return "Native screen contains a selection menu; resolve it in AoE"
         if re.search(r"(?im)^\s*[›❯>]\s*(?:\d+[.)]|(?:yes|no)(?:\s|$))", tail):
             if re.search(r"(?i)trust (?:this|the) (?:folder|directory)", tail):
                 return (
@@ -462,6 +487,14 @@ class AoEClient:
         current = match.group(1).strip()
         if current and not _placeholder(tool, current):
             return "Native input contains text; submit or clear it in AoE before refreshing"
+        if tool == "antigravity":
+            # agy's composer is bounded by horizontal rules. Continuation lines
+            # before the lower rule are user input too, even if the first is empty.
+            for line in typed_lines[index + 1 :]:
+                if re.fullmatch(r"\s*[─━═-]{3,}\s*", line):
+                    break
+                if line.strip():
+                    return "Native input contains text; submit or clear it in AoE before refreshing"
         return None
 
     def attach(self, session_id: str) -> int:
@@ -518,6 +551,8 @@ def _placeholder(tool: str, text: str) -> bool:
     """Empty-composer hints; ANSI stripping makes them look like typed text (WI8 live trial)."""
     if tool == "codex":
         return text == "Ask Codex to do anything"
+    if tool == "antigravity":
+        return False  # native hints are dim; plain text is always the researcher's input
     return re.fullmatch(r'Try "[^"\n]+"', text) is not None
 
 

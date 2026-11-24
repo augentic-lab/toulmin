@@ -1,5 +1,52 @@
 # Toulmin development progress
 
+## 2026-11-24 — GM2 optional native Gemini research entry
+
+- Authorization: researcher explicitly approved GM2 after deferring real-project use;
+  temporary technical verification suffices. The researcher manually entered the owned
+  probe session and chose Done on the native first-run screen. No delegation, Chief work,
+  automatic native approvals or real research project was included.
+- Added `antigravity` to native open/preferences/readiness and existing binding versions
+  1–4. Because AoE cannot verify agy native identity/resume, each scope owns a unique
+  ignored launcher with exact public AoE command/ID/profile/cwd and live PID/start-time/
+  generation checks. The documented per-session status callback retains sanitized native
+  UUID/model/activity/usage, excluding account/quota/content. SIGWINCH requests fresh
+  metadata at delivery/receipt boundaries; plain status remains read-only. Local context
+  pins link an initial empty UUID only to that generation's first conversation without
+  replay or immutable archive edits. Corrupt/missing/foreign records fail closed; restarts
+  pass only the launcher's own exact UUID. Setup/permissions and occupied input stay
+  operator-owned. Unmanaged manual agy binding is refused. No L1/L2 migration or dependency.
+- Real agent-run smoke (AoE 1.22.0, agy 1.5.16, Gemini 3.8 Flash Low) on a synthetic
+  workspace and child sharing one cwd: both native read receipts, unchanged reuse, distinct
+  UUIDs, exact workspace restart after child creation, workspace/project handoff apply and
+  new receipts, plus a fresh workspace session rebuilt from applied handoff snapshots.
+  Approvals were labeled synthetic operator actions; no scientific acceptance is implied.
+  CLI reports actual model/effort and available input/output/context totals; missing
+  cumulative cached tokens display as not reported. Disposable test permissions allowed
+  only fixture reads and the interpreter-qualified ack command, with extra credits off.
+- Every attempt is retained: first disposable HOME hid the AoE profile (corrected test
+  environment), transient unknown/archived state required explicit operator retry, and
+  an assertion was corrected to inspect the listed snapshots. An equal-wait fake-process
+  AoE probe found unquoted spaced launch paths fail with dead pane 127; quoting is fixed
+  and two regressions added. Initial full tests exhausted /tmp inodes and found an
+  unregistered shipped-document digest; only generated fixture trees were cleaned,
+  ledgers retained, and adoption digests registered before successful reruns.
+- Verification: final 45-case native suite plus adapter checks passed (170 combined).
+  Full final collection: 2,549 unique cases; 2,544 passed in eight sandbox shards and all
+  five existing tmux cases passed separately outside it (3.76 s), no skips. Locked offline
+  dev+tui sync, Ruff lint/format (308 files), mypy (140 source files), three CLI help routes
+  and diff/whitespace checks passed. No live Codex/Claude model trial; source-backed v3/v4,
+  /new and failure/corruption cases are automated evidence, not live acceptance.
+- Docs: docs/gemini-native.md, README/user guide, GM1 cross-reference and packaged L3
+  binding/protocol notes. Long report and sanitized native/validation ledgers:
+  ~/notes/toulmin/gemini-native-2026-11-24/. Only owned sessions went to restorable trash;
+  disposable CLI HOME/login copy and account-bearing capture were deleted. Original login
+  and real workspaces were untouched. Native support was tested only on Linux and relies
+  on the scoped status line; disabling it blocks checked delivery/receipt. No complete
+  transcript or remote-weight attestation is claimed. Session:
+  01a20950-1d54-73d3-b09c-7f82a78ad1c5. No push requested. No blockers.
+  Next: use the optional `toulmin open --agent antigravity` entry when desired.
+
 ## 2026-11-24 — GM1 scope ruling and proposed GM2
 
 - Researcher said real-project use is not needed now; technical availability is enough.
