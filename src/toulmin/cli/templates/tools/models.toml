@@ -1,6 +1,6 @@
 # Model configuration for `toulmin review` (read-only, headless reviews).
-# Model names are plain strings passed to the tool; an empty model uses the tool's own
-# default, and the Run then records that the model was not reported. Check each tool's
+# Model names are plain strings passed to the tool. Claude/Codex allow an empty model
+# for the tool's default; Antigravity requires an explicit model. Check each tool's
 # current flags before changing extra_args. CLI options override [review] defaults.
 
 [review]
@@ -26,6 +26,19 @@ model = ""               # e.g. a model name accepted by `codex exec --model`
 # and refuses a home with AGENTS.md or without a login. Log in once with:
 #   mkdir -p ~/.codex-toulmin && CODEX_HOME=~/.codex-toulmin codex login
 env = { CODEX_HOME = "~/.codex-toulmin" }
+
+# Optional Gemini reviews through Antigravity CLI (agy), logged in with Google.
+# Personal subscriptions moved from the old Gemini CLI to agy on 2026-06-18.
+# Choose an explicit available ID with `agy models`, then uncomment this table.
+# Reviews copy only the login token into a disposable HOME, deny tool access and
+# never resume conversations. Existing global rules/settings/history are not copied.
+# Add "gemini" to a selected round explicitly; default rounds stay unchanged.
+# [models.gemini]
+# adapter = "antigravity"
+# model = "gemini-4-neon-high"  # example; check availability for your account
+# command = "agy"
+# Optional: env = { HOME = "/absolute/path/to/a/separate-agy-login-home" }
+# Only effort may be changed; extra_args cannot override isolation or model selection.
 
 # R11: optional named profiles, with concrete reviewer/synthesis IDs and effort.
 # Keep commented until you choose models available to your account. See

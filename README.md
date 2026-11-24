@@ -463,7 +463,7 @@ uv run --locked toulmin draft run tail-latency --root /path/to/research --role r
 
 ## Run automated reviews
 
-`tools/models.toml` names the models (`[models.<name>]` with adapter `claude-code` or `codex`), the default personas and models, the run cap, parallelism and timeout.
+`tools/models.toml` names the models (`[models.<name>]` with adapter `claude-code`, `codex` or `antigravity`), the default personas and models, the run cap, parallelism and timeout.
 
 ```sh
 uv run --locked toulmin review tail-latency --root /path/to/research --dry-run
@@ -475,6 +475,11 @@ Each persona × model pair runs once in a fresh, tool-free (Claude Code) or read
 Every session becomes a Run with `prompt.md`, `output.md` and, on failure, `tool.log`; failures and timeouts are recorded as failed Runs and make the command exit 1. Reviews use subscription quota: the plan is printed first and `max_runs` caps one round.
 review never writes Objections; take drafts in with `toulmin intake`.
 Codex loads `$CODEX_HOME/AGENTS.md` in every session, so the template points Codex at a review-only home (`env = { CODEX_HOME = "~/.codex-toulmin" }`). Log in there once with `mkdir -p ~/.codex-toulmin && CODEX_HOME=~/.codex-toulmin codex login`; review refuses to start if that home holds AGENTS.md or is not logged in.
+
+Optional Gemini reviews use `adapter = "antigravity"` and the logged-in `agy` CLI,
+with a fresh HOME, denied tool access and an explicit model from `agy models`.
+See [Gemini review setup and boundaries](docs/gemini-review.md). This does not add
+Gemini to default rounds or native `toulmin open` sessions.
 
 ## Synthesize and cross-validate
 

@@ -1,5 +1,45 @@
 # Toulmin development progress
 
+## 2026-11-24 — GM1 optional Gemini independent reviews
+
+- Authorization: researcher accepted the proposed minimal adapter and bounded comparison.
+  Corrected the earlier CLI recommendation against Google's consumer deprecation notice:
+  personal subscriptions use Antigravity CLI (`agy`), not the old Gemini CLI. No model
+  tool was installed/upgraded and no API-key or extra-credit fallback was added.
+- Added L3 `antigravity` adapter and an opt-in model-table example. Each invocation copies
+  only the agy login token into a private disposable HOME, starts in an empty workspace,
+  sends large prompts through stream-json stdin, pins strict/denied tool permissions and
+  refuses argument overrides, implicit models, resumed/exploration sessions, model
+  substitutions and tool/subagent activity. Standard Run/output/usage archives are reused;
+  failed/timed-out calls keep partial answers and diagnostics, with process-group cleanup.
+  No L1/L2 format, default round, AoE coordinator or Chief behavior changed; no migration.
+- Real agent-run comparison: one skeptical review each by gemini-4-neon-high (5 drafts,
+  91.3 s), claude-sonnet-5-5 (6, 21.9 s) and gpt-6.1-sol (4, 23.9 s). All three prompts
+  have identical SHA256 b3d215224d729216f734ee62144d4514bf74e38c2e811c8473f85a91fa257beb;
+  each answered and archived usage. Implementing-agent reading found all three planted
+  defects in every response, with no clear incremental decision value for Gemini on this
+  fixture. Counts/timings do not establish quality, speed or cost superiority. No intake.
+- Real file-isolation probe: gemini-3.8-flash-low (8.5 s), strict mode reported; requested
+  outside-canary read/write were denied, source-home rule marker was absent, no file was
+  created and disposable HOME/workspace were removed. Attempted tool use correctly yields
+  a failed independent outcome, separate from the successful reviews. Only real review
+  was exercised; real crossval/synthesis and researcher acceptance remain untried.
+- Checks: initial affected 125-case suite and final 33-case adapter suite passed. Locked
+  offline dev+tui sync, Ruff lint/format, mypy (139 source files), CLI help and whitespace
+  checks passed. Final regression covered all 2,504 collected nodes: 2,499 passed across
+  eight sandbox shards; five existing tmux integration cases passed separately outside
+  the sandbox (3.73 s). Their earlier Unix-socket failures are retained in the prior
+  2,503-case ledger. Final source also handles malformed step metadata as an archived
+  failure instead of a TypeError, with one added case. No test was skipped or altered.
+  An earlier serial run was interrupted and is not counted as a passing full run.
+- Evidence prepared outside Git under ~/notes/toulmin/gemini-review-2026-11-24/ (report,
+  synthetic workspace, prompts/outputs, usage, probe and validation ledgers). Source login
+  copies are not archived. Hard process/host crashes can leave private temporary credential
+  copies; docs/gemini-review.md records cleanup and expired-login limits. This is technical
+  evidence, not independent implementation review or researcher acceptance. No real research
+  workspace was modified. Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No push requested.
+  Next: researcher reviews this evidence before choosing a real-project trial or AoE expansion.
+
 ## 2026-11-23 — Publish PF1 and report current work
 
 - Researcher authorized push. Clean main was one commit ahead; `git push origin main`

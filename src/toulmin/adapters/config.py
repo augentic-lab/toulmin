@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from toulmin.adapters.antigravity import Antigravity
 from toulmin.adapters.base import Adapter
 from toulmin.adapters.claude_code import ClaudeCode
 from toulmin.adapters.codex import Codex
@@ -17,7 +18,9 @@ from toulmin.core.documents import FormatError
 from toulmin.protocols.review import MODEL_NAME
 
 CONFIG = "tools/models.toml"
-ADAPTERS: dict[str, Adapter] = {adapter.name: adapter for adapter in (ClaudeCode(), Codex())}
+ADAPTERS: dict[str, Adapter] = {
+    adapter.name: adapter for adapter in (ClaudeCode(), Codex(), Antigravity())
+}
 
 
 @dataclass(frozen=True)

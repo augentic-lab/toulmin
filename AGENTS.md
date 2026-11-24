@@ -112,6 +112,8 @@ Implement the skeleton in T1–T5 order, completing one task per session and lea
 
 2026-11-18: The researcher authorized MI1 minimal monorepo onboarding (Git-root identity with persisted component inspection and bounded filename enumeration), followed by Mode A preparation at ~/workspace/npu-race-research. Keep the original Ascend repository/branches unchanged; source and overview publication still requires review of the exact packet. No TaPS refactor, new analysis engine or evaluation campaign is authorized by MI1.
 
+2026-11-24: The researcher accepted adding Gemini as an optional independent research backend, starting with a minimal adapter and one bounded same-input comparison. GM1 uses the supported personal-subscription entry, Antigravity CLI (`agy`), because Google ended consumer access through the old Gemini CLI on 2026-06-18. Scope: fresh isolated review/crossval/synthesis sessions, existing archives and confirmation boundaries, temporary synthetic comparison inputs. Native AoE coordinator bindings, Chief expansion and quality/acceptance rulings are separate follow-ups.
+
 ## Project goals and scope
 
 - Toulmin is a project-based research workbench for a single systems researcher. Open files preserve the claim–evidence–objection network and its full provenance.

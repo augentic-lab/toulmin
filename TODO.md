@@ -1,5 +1,21 @@
 # Stage 2: skeleton implementation plan
 
+## GM — Optional Gemini research backend (2026-11-24)
+
+Researcher authorized the minimal independent adapter and one bounded same-input
+comparison. Personal subscriptions now use Antigravity CLI, not the retired Gemini
+CLI consumer login. Native AoE bindings and Chief expansion are separate follow-ups.
+
+- [x] GM1 — Optional `antigravity` adapter for Gemini review/crossval/synthesis, with
+  an explicit model, fresh isolated HOME/workspace, login-token-only copying, denied
+  tools, streamed partial output, timeout/cancellation cleanup and usage archival.
+  Preserve default rounds, researcher confirmation and existing file formats.
+- [x] GM1 verification — Fake-provider behavioral tests and required repository checks.
+- [x] GM1 comparison — One skeptical review of identical synthetic inputs per Gemini,
+  Codex and Claude; archive every attempt and record limitations/no added benefit.
+  Agent-run evidence does not establish researcher acceptance or quality superiority.
+- [ ] Researcher acceptance — Review the adapter/trial evidence and rule on usefulness.
+
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.
 
