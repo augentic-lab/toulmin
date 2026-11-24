@@ -14,7 +14,15 @@ CLI consumer login. Native AoE bindings and Chief expansion are separate follow-
 - [x] GM1 comparison — One skeptical review of identical synthetic inputs per Gemini,
   Codex and Claude; archive every attempt and record limitations/no added benefit.
   Agent-run evidence does not establish researcher acceptance or quality superiority.
-- [ ] Researcher acceptance — Review the adapter/trial evidence and rule on usefulness.
+- [x] Researcher scope ruling (2026-11-24) — Real-project use is not needed now;
+  technical availability is sufficient to move on. The real-project trial is deferred,
+  not a prerequisite for further development. No comparative-quality ruling is implied.
+- [ ] GM2 (proposed, not authorized) — Optional Antigravity/Gemini native research entry
+  through `toulmin open`: workspace/project selection, exact session binding/reuse,
+  checked readiness/context delivery/receipt, handoff/recovery and available native
+  model/usage reporting. Verify on temporary workspaces; no real-project trial required.
+  Adapt agy's identity and prompt behavior explicitly; retain Codex/Claude compatibility.
+  Chief changes remain separate. Feature implementation awaits a separate instruction.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

@@ -1,5 +1,21 @@
 # Toulmin development progress
 
+## 2026-11-24 — GM1 scope ruling and proposed GM2
+
+- Researcher said real-project use is not needed now; technical availability is enough.
+  Recorded the real-project trial as deferred and not a blocker for further development.
+  This does not turn the synthetic comparison into a quality or real-project acceptance.
+- Proposed GM2 as the next Gemini slice: native AoE workspace/project entry, exact session
+  binding/reuse, readiness and checked context delivery/receipt, handoff/recovery and
+  whatever model/usage information the native log actually reports. Temporary fixtures
+  suffice for this proposed verification. GM2 implementation and Chief expansion remain
+  unauthorized; no feature code or model sessions were started in this turn.
+- Verified current source still restricts native settings/creation/bindings/readiness to
+  Codex and Claude, while GM1 is implemented separately. Documentation-only checks:
+  reviewed TODO/source, clean starting Git status and whitespace/diff inspection; no
+  code tests repeated. Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No push requested.
+  Next: researcher chooses whether to authorize GM2's proposed scope.
+
 ## 2026-11-24 — GM1 optional Gemini independent reviews
 
 - Authorization: researcher accepted the proposed minimal adapter and bounded comparison.
