@@ -126,6 +126,7 @@ class WorkspaceView:
     context_path: Path | None = None
     model: ModelReport | None = None  # WX3: as reported by the native session log
     usage: SessionUsage | None = None  # R6: token totals from the same log
+    assistant: str | None = None  # GM3: None retains the existing primary role
 
 
 DELIVERY_STATES = {"none", "prepared", "sending", "submitted", "uncertain", "acknowledged"}
@@ -639,6 +640,26 @@ class AoEWorkspace:
                 saved = AoEWorkspace(self.root, other.name)._read(allow_moved=True)
                 if saved and saved.profile == profile and saved.session_id == session_id:
                     raise FormatError(f"Session already bound to project {other.name}")
+        from toulmin.application.assistants import local_assistants
+
+        for service in local_assistants(self.root):
+            if service.binding_relative == self.binding_relative:
+                continue
+            saved = service._read(allow_moved=True)
+            if saved and saved.profile == profile and saved.session_id == session_id:
+                raise FormatError(
+                    f"Session already bound to assistant {service.project}/{service.name}"
+                )
+
+    def _decorate_state(
+        self, state: ResearchState | WorkspaceState
+    ) -> ResearchState | WorkspaceState:
+        from toulmin.application.assistants import shared_state
+
+        return shared_state(self.root, self.project, state)
+
+    def _guide(self) -> bytes:
+        return PROJECT_GUIDE.read_bytes()
 
     def _state(self) -> ResearchState | WorkspaceState:
         if publication_pending(self.repository):
@@ -657,6 +678,7 @@ class AoEWorkspace:
             from toulmin.application.source_context import fingerprint
 
             state = replace(state, fingerprint=fingerprint(self, state.fingerprint))
+        state = self._decorate_state(state)
         if state.errors:
             subject = "workspace" if self.project is None else "project"
             raise FormatError(
@@ -708,7 +730,7 @@ class AoEWorkspace:
         if self.project is not None:
             # R2: the compact agent guide travels with each project context, so workspaces
             # created before it existed get it too and agents need not read protocols.md.
-            guide = PROJECT_GUIDE.read_bytes()
+            guide = self._guide()
             write_atomic(archive / "guide.md", guide)
             hashes["guide.md"] = digest(guide)
             if isinstance(state, ResearchState) and state.notebook_excerpt is not None:
@@ -796,7 +818,10 @@ class AoEWorkspace:
             "researcher review. Native permissions remain in force. After displaying the card, "
             "wait for researcher input.\n\n"
             + self._loop_instructions()
-            + "Only when the researcher asks to end the research "
+            + "Named assistant contributions in the listed snapshots are unconfirmed collaborative "
+            "notes. Inspect their context and source references, integrate useful results, and "
+            "prepare proposals for researcher review. They are not independent review "
+            "or Evidence.\n\n" + "Only when the researcher asks to end the research "
             "session, save a structured summary under runs/drafts/ according to "
             "roles/scribe.md. Run "
             + _command(
@@ -1056,15 +1081,28 @@ class AoEWorkspace:
             outcome, description = "submitted", "Submitted to AoE; context-read receipt pending"
         # The native agent can acknowledge while send is in flight. Never erase its receipt,
         # or a newer binding/context prepared by another explicit operation.
-        with self._lock():
-            current = self._read()
-            if (
-                current
-                and current.token == binding.token
-                and current.session_id == binding.session_id
-                and current.delivery == "sending"
-            ):
-                self._save(replace(current, delivery=outcome, message=description))
+        deadline = time.monotonic() + 2.0
+        while True:
+            try:
+                with self._lock():
+                    current = self._read()
+                    if (
+                        current
+                        and current.token == binding.token
+                        and current.session_id == binding.session_id
+                        and current.delivery == "sending"
+                    ):
+                        self._save(replace(current, delivery=outcome, message=description))
+                return
+            except FormatError as error:
+                if not str(error).endswith(": another handoff writer holds the lock"):
+                    raise
+                # A fast native receipt can hold the writer lock when AoE send returns.
+                # Retry bookkeeping only, never delivery. If the writer remains occupied,
+                # leave `sending` visible rather than fabricating success or erasing it.
+                if time.monotonic() >= deadline:
+                    return
+                time.sleep(0.025)
 
     def status(self, *, check_session: bool = True) -> WorkspaceView:
         state = scope_state(self.root, self.project)
@@ -1073,6 +1111,7 @@ class AoEWorkspace:
                 from toulmin.application.source_context import fingerprint
 
                 state = replace(state, fingerprint=fingerprint(self, state.fingerprint))
+            state = self._decorate_state(state)
         except (OSError, ValueError) as error:
             state = replace(
                 state,
@@ -1263,7 +1302,7 @@ class AoEWorkspace:
                         self.root,
                         self.directory,
                         self.project,
-                        Path(binding.cwd) if binding.cwd else self.root,
+                        Path(binding.cwd) if binding.cwd else self._cwd(),
                         client.profile,
                     )
                     if agent == "antigravity"
@@ -1278,7 +1317,7 @@ class AoEWorkspace:
                     if agent == "antigravity":
                         assert launcher is not None
                         session = client.create(
-                            Path(binding.cwd) if binding.cwd else self.root,
+                            Path(binding.cwd) if binding.cwd else self._cwd(),
                             self.project,
                             agent,
                             title=binding.title or f"Toulmin: {self.project}",
@@ -1307,7 +1346,9 @@ class AoEWorkspace:
                             **options,
                         )
                     else:
-                        session = client.create(self.root, self.project, agent, title=binding.title)
+                        session = client.create(
+                            self._cwd(), self.project, agent, title=binding.title
+                        )
                 except AoEError as error:
                     sid = getattr(error, "session_id", None)
                     binding = replace(binding, session_id=sid, message=str(error))
@@ -1584,7 +1625,7 @@ class AoEWorkspace:
             item
             for item in client.list_sessions()
             if item.id not in binding.known_ids
-            and item.path.resolve() == (Path(binding.cwd) if binding.cwd else self.root)
+            and item.path.resolve() == (Path(binding.cwd) if binding.cwd else self._cwd())
             and item.tool == binding.agent
             and item.title == (binding.title or f"Toulmin: {self.project}")
         ]
@@ -1646,6 +1687,15 @@ class AoEWorkspace:
             return False, str(error)
         return True, f"sent to {binding.agent} session {binding.session_id}"
 
+    def _check_receipt_identity(self, binding: Binding) -> None:
+        if binding.agent == "antigravity":
+            if binding.session_id is None:
+                raise FormatError("Context has no bound native session")
+            session = self._show(self._client(binding), binding.session_id, fresh=True)
+            self._check_session(session, binding)
+            if not self._same_identity(session, binding):
+                raise FormatError("Native identity changed; refresh before acknowledging")
+
     def acknowledge(self, token: str) -> WorkspaceView:
         with self._lock():
             binding = self._read()
@@ -1654,13 +1704,7 @@ class AoEWorkspace:
             self._verify_context(binding)
             if self._state().fingerprint != binding.fingerprint:
                 raise FormatError("Context is stale; refresh before acknowledging")
-            if binding.agent == "antigravity":
-                if binding.session_id is None:
-                    raise FormatError("Context has no bound native session")
-                session = self._show(self._client(binding), binding.session_id, fresh=True)
-                self._check_session(session, binding)
-                if not self._same_identity(session, binding):
-                    raise FormatError("Native identity changed; refresh before acknowledging")
+            self._check_receipt_identity(binding)
             if binding.delivery == "acknowledged":
                 return self.status(check_session=False)
             if binding.version == 4:

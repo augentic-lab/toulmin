@@ -48,6 +48,10 @@ Root = Annotated[Path, root_option("Research workbench root.")]
 Profile = Annotated[
     str | None, typer.Option("--profile", help="AoE profile; defaults to saved binding.")
 ]
+Assistant = Annotated[
+    str | None,
+    typer.Option("--assistant", help="Named project assistant; omitted selects the primary."),
+]
 
 
 def _select(project: str | None, workspace: bool) -> str | None:
@@ -78,14 +82,20 @@ def _workspace(
     return AoEWorkspace(root, project, client=None, default_profile=default_profile())
 
 
-def _refresh_command(root: Path, project: str | None, profile: str | None) -> str:
+def _refresh_command(
+    root: Path, project: str | None, profile: str | None, assistant: str | None = None
+) -> str:
     args = ["toulmin", "aoe", "refresh", *_selector(project), "--root", str(root.absolute())]
     if profile is not None:
         args.extend(("--profile", profile))
+    if assistant is not None:
+        args.extend(("--assistant", assistant))
     return shlex.join(args)
 
 
-def _recovery(root: Path, project: str | None, profile: str | None) -> None:
+def _recovery(
+    root: Path, project: str | None, profile: str | None, assistant: str | None = None
+) -> None:
     selected = profile or default_profile() or DEFAULT_PROFILE
     local = Path.home() / ".local/bin/aoe"
     command = os.environ.get("TOULMIN_AOE_COMMAND") or (
@@ -94,7 +104,7 @@ def _recovery(root: Path, project: str | None, profile: str | None) -> None:
     typer.echo("Inspect the native session in its AoE profile and resolve startup prompts:")
     typer.echo(shlex.join([command, "-p", selected]))
     typer.echo("Then refresh after the native input is ready:")
-    typer.echo(_refresh_command(root, project, profile))
+    typer.echo(_refresh_command(root, project, profile, assistant))
     typer.echo(
         "For uncertain delivery, inspect first; add --resend only to explicitly retry delivery."
     )
@@ -174,6 +184,8 @@ def _present(
     say = sayer()
     say(f"Root: {root.absolute()}")
     say("Scope: " + ("Workspace" if project is None else f"Project: {project}") + "\n")
+    if view.assistant:
+        say(f"Session role: assistant {view.assistant} | primary is unchanged\n")
     shown = _card(root, project) if card and project is not None else None
     if shown is not None:
         typer.echo(colour(shown), nl=False)  # laid out to the terminal width already
@@ -220,10 +232,10 @@ def _present(
         or (view.session is None and not offline)
         or (view.session is not None and view.session.state != "live")
     ):
-        _recovery(root, project, binding.profile)
+        _recovery(root, project, binding.profile, view.assistant)
     elif view.context_status.startswith("stale"):
         say("Refresh the saved context:")
-        say(_refresh_command(root, project, binding.profile if binding else None))
+        say(_refresh_command(root, project, binding.profile if binding else None, view.assistant))
 
 
 def _execute(
@@ -238,10 +250,23 @@ def _execute(
     bound_only: bool = False,
     recovery_on_error: bool = False,
     card: bool = True,  # UX5: every project screen shows the card, not the agent's state card
+    assistant: str | None = None,
 ) -> None:
     workspace = None
     try:
-        workspace = _workspace(root, project, profile, offline=offline)
+        if assistant is None:
+            workspace = _workspace(root, project, profile, offline=offline)
+        else:
+            from toulmin.application.assistants import AoEAssistant
+
+            if project is None:
+                raise FormatError(
+                    "--assistant requires a project; workspace assistants are not configured"
+                )
+            client = AoEClient(profile) if profile is not None and not offline else None
+            workspace = AoEAssistant(
+                root, project, assistant, client, default_profile=default_profile()
+            )
         view = action(workspace)
         if json_output:
             typer.echo(json.dumps(asdict(view), indent=2, sort_keys=True, default=str))
@@ -276,7 +301,7 @@ def _execute(
             if _undelivered(view, bound_only):
                 # Attaching replaced the screen that carried the warning (R7).
                 typer.echo("Context still not delivered. When the native prompt is ready, run:")
-                typer.echo(_refresh_command(root, project, binding.profile))
+                typer.echo(_refresh_command(root, project, binding.profile, assistant))
             if code:
                 raise typer.Exit(code)
     except (AoEError, OSError, ValueError) as error:
@@ -291,7 +316,7 @@ def _execute(
                 except (AoEError, OSError, ValueError):
                     # Keep the original error visible if recovery metadata is also corrupt.
                     pass
-            _recovery(root, project, selected)
+            _recovery(root, project, selected, assistant)
         from toulmin.application.sources import SourceSelectionRequired
 
         raise typer.Exit(2 if isinstance(error, SourceSelectionRequired) else 1) from error
@@ -379,6 +404,7 @@ def open_workspace(
     new_session: NewSession = False,
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
+    assistant: Assistant = None,
 ) -> None:
     """Open or recover one research session, with checked context delivery."""
     project = _select(project, workspace)
@@ -390,6 +416,7 @@ def open_workspace(
         new_session=new_session,
         attach=attach,
         codex_sandbox=codex_sandbox,
+        assistant=assistant,
     )
 
 
@@ -402,6 +429,7 @@ def open_scope(
     new_session: bool = False,
     attach: bool | None = None,
     codex_sandbox: str | None = None,
+    assistant: str | None = None,
 ) -> None:
     """Shared by ``aoe open`` and ``toulmin open``: flags first, then preferences."""
     if agent is not None and agent not in AGENTS:
@@ -415,6 +443,12 @@ def open_scope(
 
     def launch(service: AoEWorkspace) -> WorkspaceView:
         # Legacy/non-source calls keep their original application interface and behavior.
+        if assistant is not None:
+            if codex_sandbox is not None:
+                raise FormatError(
+                    "--codex-sandbox is a primary source-write grant; omit it for assistants"
+                )
+            return service.open(agent, new_session=new_session, fallback_agent=fallback)
         if codex_sandbox is not None or (root / "sources.toml").exists():
             return service.open(
                 agent,
@@ -434,6 +468,7 @@ def open_scope(
         launch,
         attach=default_attach() if attach is None else attach,
         recovery_on_error=True,
+        assistant=assistant,
     )
 
 
@@ -443,6 +478,7 @@ def bind_workspace(
     workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
+    assistant: Assistant = None,
     session: Annotated[
         str | None,
         typer.Option("--session", help="Session ID; omitted means the current native session."),
@@ -459,6 +495,7 @@ def bind_workspace(
         profile,
         lambda service: service.bind(session, replace_existing=replace_existing),
         bound_only=True,
+        assistant=assistant,
     )
 
 
@@ -468,6 +505,7 @@ def workspace_status(
     workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
+    assistant: Assistant = None,
     offline: Annotated[
         bool, typer.Option("--offline", help="Read saved files only; do not invoke or require AoE.")
     ] = False,
@@ -484,6 +522,7 @@ def workspace_status(
         lambda service: service.status(check_session=not offline),
         offline=offline,
         json_output=json_output,
+        assistant=assistant,
     )
 
 
@@ -493,6 +532,7 @@ def refresh_workspace(
     workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
+    assistant: Assistant = None,
     resend: Annotated[
         bool,
         typer.Option(
@@ -508,6 +548,7 @@ def refresh_workspace(
         profile,
         lambda service: service.refresh(resend=resend),
         recovery_on_error=True,
+        assistant=assistant,
     )
 
 
@@ -518,10 +559,87 @@ def acknowledge_context(
     workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
+    assistant: Assistant = None,
 ) -> None:
     """Record a context-read receipt; this does not approve research changes."""
     project = _select(project, workspace)
-    _execute(root, project, profile, lambda service: service.acknowledge(token), offline=True)
+    _execute(
+        root,
+        project,
+        profile,
+        lambda service: service.acknowledge(token),
+        offline=True,
+        assistant=assistant,
+    )
+
+
+@app.command("assistants")
+def list_assistants(
+    project: Annotated[str, typer.Argument(help="Research project name.")],
+    root: Root = Path("."),
+    offline: Annotated[bool, typer.Option("--offline", help="Read saved files only.")] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print primary and assistant state as JSON.")
+    ] = False,
+) -> None:
+    """List this project's primary and named persistent assistant sessions."""
+    from toulmin.application.assistants import AoEAssistant, project_assistants
+
+    try:
+        services = [AoEWorkspace(root, project)] + [
+            AoEAssistant(root, project, name) for name in project_assistants(root, project)
+        ]
+        views = [service.status(check_session=not offline) for service in services]
+        if json_output:
+            typer.echo(json.dumps([asdict(view) for view in views], indent=2, default=str))
+        else:
+            for view in views:
+                role = f"assistant {view.assistant}" if view.assistant else "primary"
+                binding = view.binding
+                identity = (
+                    f"{binding.agent} | {binding.profile}/{binding.session_id or 'unresolved'}"
+                    if binding
+                    else "no local binding"
+                )
+                typer.echo(f"{role}: {identity} | {view.context_status}")
+                if view.assistant:
+                    typer.echo(
+                        f"  Drafts: projects/{project}/runs/assistants/{view.assistant}/drafts/"
+                    )
+                for problem in view.diagnostics:
+                    typer.echo(f"  {problem}")
+        if any(view.research.errors or "invalid" in view.context_status for view in views):
+            raise typer.Exit(1)
+    except (OSError, ValueError) as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(1) from error
+
+
+@app.command("share")
+def share_assistant_result(
+    project: Annotated[str, typer.Argument(help="Research project name.")],
+    assistant: Annotated[str, typer.Option("--assistant", help="Assistant that owns the draft.")],
+    input_path: Annotated[
+        str, typer.Option("--input", help="Own draft path relative to records root.")
+    ],
+    root: Root = Path("."),
+    profile: Profile = None,
+) -> None:
+    """Freeze an unconfirmed assistant note for the primary's next explicit refresh."""
+    from toulmin.application.assistants import AoEAssistant
+
+    try:
+        client = AoEClient(profile) if profile else None
+        service = AoEAssistant(root, project, assistant, client)
+        path = service.share(input_path)
+        typer.echo(f"Shared unconfirmed note: {path.relative_to(service.root)}")
+        typer.echo(
+            "No research approval implied. Primary reads it on its next explicit open/refresh:"
+        )
+        typer.echo(_refresh_command(root, project, None))
+    except (AoEError, OSError, ValueError) as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(1) from error
 
 
 @app.command("handoff")

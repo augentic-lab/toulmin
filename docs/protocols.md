@@ -298,6 +298,23 @@ only; missing cumulative cached tokens stay unknown. Existing workspace/project
 handoff and confirmation rules, binding versions and L1/L2 formats are unchanged.
 Details and limits: `docs/gemini-native.md` in the development repository.
 
+### GM3 named collaborative project assistants
+
+Reason: the researcher needs another persistent native discussion without replacing
+the primary or conflating collaborative notes with independent review. L3 binds named
+assistants separately, starts each in its own drafts directory without additional source
+write grants, and reuses checked native delivery/receipts with assistant-specific tokens.
+Role guidance is not an OS sandbox; native permissions and explicit researcher rulings
+remain in force. Only explicit share archives a bounded, digest-pinned, unconfirmed note
+with its native/session/context provenance. The primary reads the latest published note
+per assistant on explicit open/refresh, never raw chat or unpublished drafts. Known
+stale-context results retain the original fingerprint without claiming freshness.
+L1/L2 formats, review isolation, Chief and existing handoff/application are unchanged;
+changing primary still uses the applied handoff and archived replacement. A fast native
+receipt may hold the writer lock when send returns: L3 retries completion bookkeeping
+only, preserves a newer receipt/context, and never retries the message implicitly.
+Contract and verification boundaries: docs/native-assistants.md in the development repository.
+
 ## Workspace-first contracts (WI1; implemented in parts from WI2)
 
 Reason: the researcher accepted the workspace-first state design, operation scheme and

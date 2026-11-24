@@ -965,6 +965,17 @@ hand, then reruns. Readers show completed, pending and failed effects separately
 
 Bindings, snapshots and receipts are L3 operational records with no research authority.
 
+GM3 keeps the primary binding at its existing path and adds optional named project
+assistants at `projects/NAME/.aoe/assistants/LABEL/binding.json`, using binding/context
+version 2 and project scope. A create-only assistant.json pins role/name, records root
+and the separate native drafts-directory identities. Context archives and drafts live
+under `projects/NAME/runs/assistants/LABEL/`. Tokens and archive paths belong to only
+that assistant. Explicit shared notes retain provenance and a digest in their filename;
+the primary snapshots the latest note per assistant as unconfirmed collaborative input.
+Operational metadata remains ignored/local, notes remain portable; no L1/L2 migration
+or formal research authority is added. See docs/native-assistants.md in the development
+repository for the full L3 contract. Older primary bindings and archives are unchanged.
+
 GM2 adds the optional L3 agent value `antigravity` without changing binding versions
 1–4 or context/receipt schemas. Each such session has an ignored scope-local
 `.aoe/antigravity/<nonce>/` launcher, pinned configuration/owner, sanitized runtime

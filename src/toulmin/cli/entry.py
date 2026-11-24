@@ -13,7 +13,7 @@ from typing import Annotated
 
 import typer
 
-from toulmin.cli.aoe import Agent, Attach, CodexSandbox, NewSession, Profile, open_scope
+from toulmin.cli.aoe import Agent, Assistant, Attach, CodexSandbox, NewSession, Profile, open_scope
 from toulmin.cli.decide import inventory
 from toulmin.cli.initialize import initialize_workspace, workspace_setup
 from toulmin.cli.projects import choose, collect, show
@@ -224,6 +224,7 @@ def open_research(
     new_session: NewSession = False,
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
+    assistant: Assistant = None,
     workspace: Annotated[
         bool,
         typer.Option(
@@ -312,7 +313,18 @@ def open_research(
             )
     note(base)
     _pending(base)
-    if codex_sandbox is None:
+    if assistant is not None:
+        open_scope(
+            base,
+            project,
+            profile,
+            agent,
+            new_session=new_session,
+            attach=attach,
+            codex_sandbox=codex_sandbox,
+            assistant=assistant,
+        )
+    elif codex_sandbox is None:
         open_scope(base, project, profile, agent, new_session=new_session, attach=attach)
     else:
         open_scope(

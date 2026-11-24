@@ -223,6 +223,12 @@ For optional Gemini independent reviews, see [Gemini review setup](gemini-review
 Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
 `toulmin open --agent antigravity`; see [native setup and recovery](gemini-native.md).
 
+To keep the project's primary and discuss with another model in parallel, run
+`toulmin open NAME --assistant second-look --agent antigravity` (or `codex`/`claude`).
+The same assistant name resumes its own conversation. `toulmin aoe assistants NAME`
+lists the primary and assistants. Assistants keep separate drafts and explicitly share
+unconfirmed notes; refresh the primary to read them. See [assistant workflow](native-assistants.md).
+
 - The agent only proposes. Every formal change is applied by you in `decide` or with
   `--confirm`; agreeing in chat records nothing.
 - The agent does not commit, push or change the stage.

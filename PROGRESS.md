@@ -1,5 +1,56 @@
 # Toulmin development progress
 
+## 2026-11-25 — GM3 persistent collaborative project assistants
+
+- Authorization: the researcher accepted one primary plus persistent assistants and asked
+  for both design and development. docs/native-assistants.md records the L3 contract,
+  commands, identity/draft/sharing boundaries, compatibility and verification limits.
+  No workspace-scope assistants, Chief changes or real-project work were added.
+- Added provider-independent `toulmin open PROJECT --assistant NAME` (also aoe open),
+  assistant-specific bind/status/refresh/ack, and `aoe assistants` listing the primary and
+  named collaborators. Each assistant retains its own conversation, checked context and
+  create-only launch identity, runs in its separate drafts directory, and receives no
+  additional source/records write grant. Native permissions remain operator-owned;
+  role guidance is not an OS sandbox. One AoE ID cannot be reused by another binding.
+  Antigravity retains GM2's exact launcher/UUID/generation checks. Primary v1–v4 binding
+  schemas and formal protocols are unchanged; helpers use separate L3 v2 bindings.
+- Added explicit `aoe share`: bounded UTF-8 drafts become create-only digest-named notes
+  with observed native identity and acknowledged context provenance. Primary open/refresh
+  snapshots the latest note per assistant as unconfirmed collaborative input; draft/raw
+  chat changes do not trigger it. Other assistants exclude their own published notes from
+  resident inputs. Older-context results retain their original fingerprint without a
+  freshness claim. No automatic notifications, formal intake/rulings or gate changes.
+  Source-backed primaries remain in their checkout; assistants reference sources without
+  occupying it. Changing primary keeps the existing confirmed handoff/archived replacement.
+  Workspace removal discovers helper profiles and applies its existing live-work guard.
+- Real AoE lifecycle/transport with fake natives on a synthetic temporary source-backed
+  project (records/source paths include spaces): primary and Antigravity assistant native
+  processes ran concurrently, wrote distinct scoped receipts, reused without resend,
+  published/read a note only on explicit primary refresh, and resumed the exact assistant
+  UUID after AoE stop/start while primary/source files were preserved. Only owned sessions
+  were moved to restorable trash. No actual provider/model, login copy or credentials were
+  used. First attempt exposed a fast-receipt writer-lock race in existing completion
+  bookkeeping; fixed with bounded bookkeeping-only retry preserving receipts/new contexts,
+  never retrying the message. The failed attempt and successful continuation are retained.
+- Verification: final collection 2,599 unique cases, 2,594 passed across eight sandbox
+  shards and all five existing tmux cases passed outside the sandbox (3.78 s), no skips.
+  The 50-case GM3 suite passed, including all providers, names, source-backed primaries,
+  receipt/identity isolation, sharing/provenance/latest timestamps, malformed data, symlink
+  escapes, uncertainty, cloning, removal and concurrent receipt completion. Two additional
+  v3/v4 confirmed primary handoff→Codex-to-Antigravity replacement assertions passed with
+  the assistant still live (6.73 s). Prior 129-case compatibility and 92-case GM2/GM3 checks
+  passed. Locked offline dev+tui sync, Ruff lint/format (312 files), mypy (141 source files),
+  command help and whitespace checks passed. An offline wheel build and import from its
+  extracted package confirmed the assistant implementation/guides are included and the
+  development cache is excluded. No dependency or L1/L2 migration was needed.
+- Updated README/user guide, GM2 cross-reference, compact primary guide (under 8 KB),
+  packaged binding/protocol notes and released digests. Detailed report, every trial
+  attempt, synthetic records and validation ledgers are outside Git under
+  ~/notes/toulmin/gm3-native-assistants-2026-11-25/. Evidence is automated/provider-free
+  technical verification, not live model quality or researcher usability acceptance.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No push requested. No blockers.
+  Next: open a named assistant alongside the primary when desired.
+
 ## 2026-11-24 — GM2 optional native Gemini research entry
 
 - Authorization: researcher explicitly approved GM2 after deferring real-project use;

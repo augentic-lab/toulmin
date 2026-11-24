@@ -17,6 +17,8 @@ The lower-level `toulmin aoe open` accepts the same agent. To make it the prefer
 for new sessions, set `agent = "antigravity"` under `[aoe]` in
 `~/.config/toulmin/config.toml`. An existing binding keeps its own agent; archive
 the old AoE session before an explicit `open --new-session --agent antigravity`.
+To keep a project's primary live, use `open PROJECT --assistant NAME --agent antigravity`;
+this creates a separate persistent collaborator. See [GM3 assistants](native-assistants.md).
 Select the Gemini model in agy's own interface/configuration. Native settings are
 separate from `tools/models.toml`, which configures independent review rounds.
 

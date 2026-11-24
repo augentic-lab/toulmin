@@ -1,5 +1,8 @@
 # Project session guide
 
+Use `toulmin open NAME --assistant LABEL --agent AGENT` for a collaborator. Explicitly
+shared notes are unconfirmed; refresh to read them. The primary integrates; you propose.
+
 Discuss, draft and propose; the researcher decides in `toulmin decide`. Use context.md's
 command prefix (v4 local.json: local paths/ack). `toulmin draft` supplies skeletons;
 consult framework/formats.md or protocols.md for formats. Never read Toulmin's source.

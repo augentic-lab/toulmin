@@ -26,6 +26,13 @@ remains separate.
   Chief changes remain separate. Implemented with scoped launchers/native status receipts;
   live temporary two-scope receipts, reuse, exact restart, handoffs and rebuilding passed.
   Final regression: 2,549 cases passed. Technical evidence, not real-project acceptance.
+- [x] GM3 (authorized 2026-11-25) — Design and implement named native project assistants:
+  independent conversations/receipts/drafts alongside the unchanged primary, explicit
+  provenance-bearing result sharing and refreshed primary input, lifecycle/removal
+  compatibility. Preserve existing explicit handoff/replacement for changing primary.
+  Contract: docs/native-assistants.md. Verify on temporary fixtures; no real-project trial.
+  Implemented; 2,599 cases passed, plus real AoE transport/lifecycle with fake natives.
+  Actual provider/model and researcher usability trials were not run for GM3.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

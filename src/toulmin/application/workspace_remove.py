@@ -131,9 +131,13 @@ def _bindings(root: Path, projects: tuple[str, ...]) -> tuple[dict[str, str], li
     """Session ID → profile from saved bindings; read loosely so a damaged one is reported."""
     found: dict[str, str] = {}
     notes = []
+    from toulmin.application.assistants import local_assistants
+
+    assistant_bindings = tuple(service.binding_relative for service in local_assistants(root))
     for relative in (
         ".aoe/binding.json",
         *(f"projects/{name}/.aoe/binding.json" for name in projects),
+        *assistant_bindings,
     ):
         path = root / relative
         if not path.exists():

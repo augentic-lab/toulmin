@@ -1,0 +1,110 @@
+# Native project assistants (GM3)
+
+Status: implemented after design/development authorization on 2026-11-25. This document
+defines the L3 addition; PROGRESS.md records the actual verification and limits.
+
+## Researcher workflow
+
+Each project keeps its existing single primary binding. Named assistants have their
+own persistent conversations, agent choice, context snapshots and read receipts.
+Roles are independent of providers: Codex, Claude and Antigravity are all eligible.
+Workspace-scope assistants are outside this slice.
+
+```sh
+toulmin open PROJECT --assistant second-look --agent antigravity
+toulmin aoe assistants PROJECT
+toulmin aoe status PROJECT --assistant second-look
+toulmin aoe refresh PROJECT --assistant second-look
+```
+
+Opening the same name reuses that conversation; a different name creates a separate
+one. It never replaces, archives or sends messages into the primary. `--new-session`
+replaces only the selected archived assistant. Preferences and native setup/trust/
+permission choices behave as for the primary. `--codex-sandbox` grants for primary
+source sessions do not apply to assistants.
+
+Assistants discuss, question and draft. The primary integrates their work and presents
+proposals; the researcher still decides formal objects, stages, Briefs and handoffs.
+An assistant does not become an independent reviewer merely because it is another
+conversation: GM1's fresh isolated review contract remains separate.
+
+## Files and write boundary
+
+An assistant starts in its own `projects/PROJECT/runs/assistants/NAME/drafts/`, with
+generated role guidance. It does not start in the primary's code checkout or receive
+an additional writable source/records directory. Its native permissions continue to
+apply. Role guidance is not an OS sandbox and cannot constrain arbitrary external
+commands; GM3 makes no hard filesystem-isolation claim. Parallel code implementation
+continues to require distinct working checkouts and a separate engineering workflow.
+
+The assistant reads the same current project state, charter, Brief, latest applied
+handoff and source references. It has its own role guide and receipt command. Outputs
+stay in its drafts directory. Draft changes alone do not refresh the primary or flood
+its context. All formal paths and other sessions' drafts remain outside its role.
+
+To return a result, save a bounded UTF-8 Markdown draft and explicitly publish it:
+
+```sh
+toulmin aoe share PROJECT --assistant second-look \
+  --input projects/PROJECT/runs/assistants/second-look/drafts/result.md
+toulmin aoe refresh PROJECT
+```
+
+Share writes a create-only, digest-named note under that assistant's `shared/` directory,
+with project/name, creation time, agent, AoE profile/session, observed native identity,
+context token/fingerprint and input digest/path. It checks the selected live identity
+and acknowledged context, does not run a model and never applies research objects.
+It may preserve a result from an older acknowledged context; its provenance identifies
+that context without claiming freshness or researcher acceptance.
+
+The primary's next explicit open/refresh snapshots the latest published note per
+assistant, checks its digest/scope, and labels it unconfirmed collaborative material.
+Other assistants can read these notes too; an assistant excludes its own notes from
+automatic resident input, avoiding self-triggered refresh. Older notes remain in files.
+Nothing relays raw chat, auto-resends uncertain messages or silently merges conclusions.
+
+## Local identity and compatibility
+
+Primary `.aoe/binding.json` remains unchanged. Assistant binding and launch identity
+live in `projects/PROJECT/.aoe/assistants/NAME/`. Each has an immutable local identity
+record pinning the role/name, records-root identity and native cwd identity; its binding
+uses the existing L3 version 2 schema and project scope. Context archives live under
+`projects/PROJECT/runs/assistants/NAME/` and carry the existing hashed manifest/receipt.
+Receipt commands require `--assistant NAME`; tokens cannot acknowledge another binding.
+Antigravity retains GM2's exact scoped launcher/UUID/generation semantics.
+
+Assistant names use `[a-z][a-z0-9_-]{0,31}`. Paths, pins, input sizes and regular-file
+types are validated before writes. Corruption and uncertain creation/delivery are
+reported without repair or duplicate launch. One AoE session cannot be assigned to
+multiple primaries/assistants, including across projects. Workspace removal discovers
+assistant binding profiles and blocks/removes their sessions under existing rules.
+
+New guidance, draft directories and published notes are regenerable or ordinary L3
+research archives. Native bindings/launch identities remain ignored machine-local
+state. Cloning retains shared notes but requires new local conversations. No L1/L2
+schema, ruling, gate, Chief contract or dependency changes; no migration is needed.
+Existing clients retain the primary and ignore auxiliary local bindings. Main context
+archives retain their old schema with additional ordinary input snapshots.
+
+## Changing the primary
+
+The existing GM2 flow stays explicit: integrate desired assistant results, prepare a
+handoff, have the researcher apply it, archive the primary, then open a fresh primary
+with `--new-session --agent antigravity` (or another provider). The old conversations
+and assistant remain available as history. There is no in-place role mutation or full
+cross-provider chat migration; the new primary reads files and the applied handoff.
+
+## Verification boundaries
+
+Tests must cover primary preservation, multiple providers/names, scoped reuse and
+receipts, source-backed primaries sharing no cwd with assistants, role guidance,
+explicit result publication/freshness, archived replacement, uncertain outcomes,
+corrupt/foreign pins and notes, path escapes, cross-profile removal and compatibility.
+Provider-free AoE trials may use disposable fake natives; any live model tests must
+use temporary workspaces, with technical evidence distinguished from acceptance.
+
+Verified: 2,599 automated cases passed, including 50 assistant boundary cases; an
+additional v3/v4 primary handoff/replacement check passed for both source formats.
+A real-AoE/fake-native temporary trial passed parallel receipt/reuse, explicit sharing
+and exact assistant restart while preserving the primary and source files. No actual
+Codex/Claude/Gemini model or real-project usability trial was run for GM3.
