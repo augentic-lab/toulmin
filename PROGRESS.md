@@ -1,5 +1,29 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE3-P1 R2 AoE-native proposal framing
+
+- The researcher reviewed R1 and requested that the feature proposal start from AoE's
+  own features and user needs. Revised the English draft at the existing notes path;
+  preserved the prior draft/review notes in oe3-proposal-native-2026-11-25/.
+- R2 describes independent agents implementing and validating one task in different
+  repositories, with task monitoring alongside repository navigation as the proposed
+  benefit. The public body is independent of Toulmin and primary/assistant roles.
+  Existing Groups/sub-sessions and a plugin hook remain possible implementation paths;
+  no API, storage contract, lifecycle delegation or model workflow is prescribed.
+- Checked the official AoE README's parallel/persistent-session, worktree and multi-repo
+  features and the previously archived plugin reference. The example is illustrative;
+  the reported grouping observation remains scoped to AoE 1.22.0. No new runtime trial,
+  measured usability gain, broad-demand evidence or maintainer approval is claimed.
+- Updated the local review notes for R1 feedback and pending R2 review. The existing
+  feature scope and open Status-axis behavior are preserved. OE3 D1-D6, publication,
+  OE4-OE7 implementation and real-session adoption remain separately pending.
+- Validation: source/editorial read-back, document/reference/UTF-8/LF checks, preserved
+  revision hashes and git diff checks. Product tests skipped for this documentation-only
+  revision. No code, AoE preference/session, model launch or research-project mutation.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: review the revised proposal before preparing a separately authorized reproduction
+  or upstream submission.
+
 ## 2026-11-25 — OE3-P1 upstream session association proposal draft
 
 - The researcher requested a local proposal draft after discussing upstream PRs versus

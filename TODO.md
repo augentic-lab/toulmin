@@ -74,6 +74,8 @@ remains separate.
   draft: ~/notes/toulmin/aoe-session-association-proposal.md; separate review notes record
   current contribution requirements, plugin-first precedent and related grouping work.
   Local draft only; no external submission, implementation, migration or acceptance.
+  R2 incorporates researcher feedback: AoE-native parallel-work and navigation needs,
+  independent of third-party tools or primary/assistant roles; R1 archived locally.
   Researcher review of the draft and OE3 D1-D6 remains pending.
 - [ ] OE4-OE7 (candidates, not authorized) — Freeze the AoE association contract; implement
   shared host/UI support; integrate reviewed Toulmin reconciliation; verify views/adoption.
