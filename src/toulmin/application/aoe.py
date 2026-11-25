@@ -110,6 +110,7 @@ class _CodexLaunchOptions(TypedDict, total=False):
 
 class _ModelLaunchOptions(TypedDict, total=False):
     model: str
+    group: str
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,16 @@ class WorkspaceView:
     model: ModelReport | None = None  # WX3: as reported by the native session log
     usage: SessionUsage | None = None  # R6: token totals from the same log
     assistant: str | None = None  # GM3: None retains the existing primary role
+
+
+@dataclass(frozen=True)
+class SessionObservation:
+    """Menu-only native facts; research validity is checked when opening/applying."""
+
+    binding: Binding | None
+    session: AoESession | None
+    model: ModelReport | None = None
+    diagnostics: tuple[str, ...] = ()
 
 
 DELIVERY_STATES = {"none", "prepared", "sending", "submitted", "uncertain", "acknowledged"}
@@ -1109,6 +1120,28 @@ class AoEWorkspace:
                     return
                 time.sleep(0.025)
 
+    def session_status(self) -> SessionObservation:
+        """Observe only native facts for selection, without rescanning research or source."""
+        binding = self._read()
+        if binding is None:
+            return SessionObservation(None, None)
+        if binding.session_id is None:
+            return SessionObservation(binding, None, diagnostics=("Creation unresolved",))
+        session = None
+        try:
+            session = self._show(self._client(binding), binding.session_id)
+            self._check_session(session, binding)
+            model = (
+                self._native(session, binding.profile).model()
+                if binding.agent == "antigravity"
+                else reported_model(
+                    binding.agent, session.agent_session_id or binding.provider_session_id
+                )
+            )
+            return SessionObservation(binding, session, model)
+        except (AoEError, OSError, ValueError) as error:
+            return SessionObservation(binding, session, diagnostics=(str(error),))
+
     def status(self, *, check_session: bool = True) -> WorkspaceView:
         state = scope_state(self.root, self.project)
         try:
@@ -1250,6 +1283,15 @@ class AoEWorkspace:
         # Binding is safe inside a busy native session: it prepares files, never sends into itself.
         return self.status()
 
+    def _prepare_open(self) -> None:
+        """Prepare role-local files after current research is validated under the lock."""
+
+    def _creation_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
+        return None
+
+    def _align_session(self, client: AoEClient, session: AoESession) -> AoESession:
+        return session
+
     def open(
         self,
         agent: str | None = None,
@@ -1260,6 +1302,7 @@ class AoEWorkspace:
         choose_codex_sandbox: Callable[[ResolvedSource, bool], str] | None = None,
         model: str | None = None,
         check_choice: Callable[[Binding | None], None] | None = None,
+        defer_startup: bool = False,
     ) -> WorkspaceView:
         """Reuse the bound session, or create one with ``agent``.
 
@@ -1291,6 +1334,7 @@ class AoEWorkspace:
             native_models.read(self)  # reject damaged launch provenance before replacing bindings
             if check_choice is not None:
                 check_choice(binding)
+            self._prepare_open()
             client = self._client(binding)
             self._unique(client.profile, "")
             replaced = binding
@@ -1299,6 +1343,9 @@ class AoEWorkspace:
             if binding is None:
                 agent = agent or (replaced.agent if replaced else fallback_agent)
                 available = client.list_sessions()
+                group = self._creation_group(client.profile, available)
+                if group is not None:
+                    model_options["group"] = group
                 self._checkout_available(client)
                 binding = self._new_binding(
                     client.profile,
@@ -1397,18 +1444,26 @@ class AoEWorkspace:
                 self._save(binding)
             assert binding.session_id is not None
             session = self._show(
-                client, binding.session_id, claim=binding.agent == "antigravity", fresh=True
+                client,
+                binding.session_id,
+                claim=binding.agent == "antigravity",
+                fresh=not defer_startup,
             )
             self._check_session(session, binding)
+            aligned = self._align_session(client, session)
+            if aligned is not session:
+                self._check_session(aligned, binding)
+            session = aligned
             native_models.finish(self, binding)
             self._checkout_available(client, session.id)
             self._unique(client.profile, session.id)
             binding = self._sync_identity(binding, session)
             binding = self._context(binding, self._state() if binding.version == 4 else state)
-        if created:
+        if created and not defer_startup:
             assert binding.session_id is not None
             self._await_startup(client, binding.session_id)
-        self._dispatch(client, expected_token=binding.token)
+        if not defer_startup:
+            self._dispatch(client, expected_token=binding.token)
         return self.status()
 
     def _opening_binding(

@@ -53,6 +53,15 @@ remains separate.
   Implemented; 13 new cases and all 2,668 regression cases passed. The reported project's
   inspection/state errors are cleared, with 23 relevant files unchanged. No live model
   or native session change; researcher retries by selecting the saved gemini entry.
+- [x] OE2 (reported 2026-11-25) — Reduce menu/attached-entry latency without weakening
+  selection-time validation, identity/readiness or receipt boundaries. Keep assistants
+  with their bound primary in AoE's manual groups while preserving cwd/history; explain
+  repository-view placement. Verify on temporary fixtures plus read-only timing/metadata.
+  Implemented; 31 new cases and all 2,699 regression cases passed. Menu reads measured
+  2.58 s -> 0.17 s; attached startup no longer blocks on the synchronous 30 s readiness
+  window. Primary groups are inherited/reconciled through public metadata, preserving
+  cwd, IDs/history and receipts. Manual/Groups display guidance is included. Live retry
+  remains the researcher's; no actual model launch or research workspace mutation.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

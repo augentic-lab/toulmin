@@ -68,11 +68,18 @@ class AoESession:
     agent_session_id: str | None = None
     title: str = ""
     command: str | None = None  # public AoE command; GM2 attests its per-session launcher
+    group: str | None = None  # public CLI metadata; None means the old CLI omitted it
 
 
 def _validate_id(value: str) -> str:
     if not isinstance(value, str) or not _SESSION_ID.fullmatch(value):
         raise AoEError("AoE session ID must be exactly 16 lowercase hexadecimal characters")
+    return value
+
+
+def _validate_group(value: str) -> str:
+    if not isinstance(value, str) or len(value) > 500 or any(ord(c) < 32 for c in value):
+        raise AoEError("AoE group must be a printable path of at most 500 characters")
     return value
 
 
@@ -98,6 +105,9 @@ def _session(value: object) -> AoESession:
     title = value.get("title", "")
     if not isinstance(title, str) or "\x00" in title:
         raise AoEError("Malformed AoE session: title must be a string")
+    group = value.get("group")
+    if group is not None:
+        _validate_group(group)
     return AoESession(
         fields["id"],
         path,
@@ -107,6 +117,7 @@ def _session(value: object) -> AoESession:
         optional["agent_session_id"],
         title,
         optional["command"],
+        group,
     )
 
 
@@ -240,6 +251,7 @@ class AoEClient:
         codex_sandbox: str | None = None,
         native_launcher: Path | None = None,
         model: str | None = None,
+        group: str | None = None,
     ) -> AoESession:
         """Create and launch one native session at ``root``; ``project`` None is the workspace."""
         try:
@@ -254,6 +266,8 @@ class AoEClient:
             raise AoEError("AoE session title must be one printable line of at most 200 characters")
         if agent not in NATIVE_AGENTS:
             raise AoEError("AoE native agent must be codex, claude or antigravity")
+        if group is not None:
+            _validate_group(group)
         if model is not None and (
             not isinstance(model, str)
             or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./:-]{0,199}", model)
@@ -313,7 +327,9 @@ class AoEClient:
             "-t",
             title,
             "-g",
-            "research" if project is None else f"research/{project}",
+            group
+            if group is not None
+            else ("research" if project is None else f"research/{project}"),
             "--tool",
             agent,
             "--launch",
@@ -336,6 +352,14 @@ class AoEClient:
                 session_id=session_id,
                 creation_uncertain=True,
             ) from error
+
+    def move_group(self, session_id: str, group: str) -> AoESession:
+        """Change only public placement metadata, retaining the running conversation."""
+        self._run("group", "move", _validate_id(session_id), _validate_group(group))
+        session = self.show(session_id)
+        if session.group != group:
+            raise AoEError("Group change is not confirmed; inspect AoE before retrying")
+        return session
 
     def remove(self, session_id: str) -> None:
         """Move one session to AoE's trash (restorable there); never ``--purge``."""

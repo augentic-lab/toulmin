@@ -28,7 +28,9 @@ def opened(monkeypatch):
 
     def execute(root, project, profile, action, *, attach=False, **options):
         class Service:
-            def open(self, agent=None, *, new_session=False, fallback_agent="codex"):
+            def open(
+                self, agent=None, *, new_session=False, fallback_agent="codex", defer_startup=False
+            ):
                 calls.append(
                     {
                         "root": root,

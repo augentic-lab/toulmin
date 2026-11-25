@@ -43,6 +43,20 @@ replaces only the selected archived assistant. Preferences and native setup/trus
 permission choices behave as for the primary. `--codex-sandbox` grants for primary
 source sessions do not apply to assistants.
 
+OE2 creates assistants in the bound primary's current AoE group, including custom groups
+or the ungrouped bucket, when both bindings use the same profile. An explicit assistant
+open also aligns an existing assistant's group using AoE's public metadata command.
+This preserves session ID, native conversation, cwd, context receipts and history; status
+and the selection menu never regroup sessions. A missing primary or old CLI without
+group metadata retains the existing/default placement.
+
+AoE's repository-based views group by native repository, so independent assistant and
+code directories can appear apart even when their explicit group matches. Use the TUI's
+**Group by → Manual** (`g`, or `Ctrl+g` in strict hotkey mode), or the web sidebar's
+**Groups** axis, to display the project's conversations together. Changing a presentation
+mode does not require moving directories or rebuilding conversations. Open prints the
+observed group and this hint for assistants. Native permission boundaries remain the same.
+
 Assistants discuss, question and draft. The primary integrates their work and presents
 proposals; the researcher still decides formal objects, stages, Briefs and handoffs.
 An assistant does not become an independent reviewer merely because it is another

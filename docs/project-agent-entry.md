@@ -11,6 +11,14 @@ the default role for a new conversation is assistant; selecting primary previews
 explicit replacement. Explicit native/assistant/shortcut flags and non-TTY calls retain
 their direct behavior. `--agy` remains available.
 
+OE2 keeps menu observation lightweight: read saved bindings and native facts without
+repeating full research/source/context validation for every listed conversation. Selecting
+or applying a choice still validates current data before changing files or attaching.
+Attached opens prepare context, enter the native terminal promptly and deliver through
+the bounded attached watcher once identity, readiness and freshness checks pass. Existing
+submitted/uncertain contexts are not resent; detaching cancels pending delivery. Non-attached
+open retains synchronous startup checks. This improves entry latency, not model inference.
+
 Portable project intent lives in `projects/NAME/agents.toml`, separate from machine-local
 AoE bindings and launch records. Configuration lists stable logical names, agent, optional
 model, role and enabled flag. It has no native UUIDs, paths, credentials or running status.

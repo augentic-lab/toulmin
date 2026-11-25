@@ -70,7 +70,9 @@ def fake_service(workbench, monkeypatch):
                 raise self.failure
             return self.result
 
-        def open(self, agent=None, *, new_session=False, fallback_agent="codex"):
+        def open(
+            self, agent=None, *, new_session=False, fallback_agent="codex", defer_startup=False
+        ):
             # Records the agent a new session would use (no replaced binding in the fake).
             return self.outcome(("open", agent or fallback_agent, new_session))
 
@@ -225,6 +227,9 @@ def test_undelivered_context_is_loud_and_repeated_after_attach(
         def attach(self, session_id):
             order.append("ATTACHED")
             return 0
+
+        def ready(self, session_id):
+            return False, "Native startup menu"
 
     monkeypatch.setattr(aoe.typer, "echo", echo)
     monkeypatch.setattr(aoe, "AoEClient", Client)

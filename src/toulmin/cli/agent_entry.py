@@ -8,7 +8,7 @@ import typer
 from toulmin.adapters.aoe import NATIVE_AGENTS, AoEClient
 from toulmin.application import agent_config, native_models
 from toulmin.application.agent_config import AgentPlan, AgentSpec
-from toulmin.application.aoe import AoEWorkspace, Binding, WorkspaceView
+from toulmin.application.aoe import AoEWorkspace, Binding, SessionObservation
 from toulmin.application.assistants import AoEAssistant, project_assistants
 from toulmin.core.atomic import digest
 from toulmin.core.codec import decode
@@ -21,7 +21,7 @@ from toulmin.core.project import validate_project
 class Existing:
     name: str
     service: AoEWorkspace
-    view: WorkspaceView
+    view: SessionObservation
     role: str
 
     @property
@@ -48,12 +48,12 @@ def _service(root: Path, project: str, assistant: str | None, profile: str | Non
 def _existing(root: Path, project: str, profile: str | None) -> list[Existing]:
     main = _service(root, project, None, profile)
     rows = []
-    view = main.status()
+    view = main.session_status()
     if view.binding:
         rows.append(Existing(agent_config.selection(main) or "main", main, view, "primary"))
     for name in project_assistants(root, project):
         service = _service(root, project, name, profile)
-        view = service.status()
+        view = service.session_status()
         if view.binding:
             rows.append(Existing(name, service, view, "assistant"))
     return rows
@@ -96,9 +96,10 @@ def _actual(row: Existing | None) -> str:
     assert binding
     observed = model.model if model else "not yet reported"
     state = f"{session.state}/{session.status}" if session else "unavailable (inspect AoE)"
+    diagnostic = f" | inspect: {row.view.diagnostics[0]}" if row.view.diagnostics else ""
     return (
         f"actual {row.role}: {binding.agent} | observed model: {observed} | "
-        f"{state} | {binding.session_id}"
+        f"{state} | {binding.session_id}{diagnostic}"
     )
 
 

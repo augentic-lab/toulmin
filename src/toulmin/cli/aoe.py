@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, TypedDict
 
 import typer
 
@@ -66,6 +66,10 @@ Model = Annotated[
         "--model", help="Native model ID for a new conversation; reuse never silently changes it."
     ),
 ]
+
+
+class _DeferredOpen(TypedDict, total=False):
+    defer_startup: bool
 
 
 def agy_options(
@@ -248,6 +252,13 @@ def _present(
             say(_usage_line(view.usage, binding.agent))
         if view.session is not None:
             say(f"Session state: {view.session.state} | status: {view.session.status or 'unknown'}")
+            if view.session.group is not None:
+                say(f"AoE group: {view.session.group or '(ungrouped)'}")
+                if view.assistant:
+                    say(
+                        "Sidebar: use Manual groups (terminal) or Groups (web) to keep "
+                        "project conversations together; repository views follow native cwd."
+                    )
     say(f"\nCONTEXT\n{view.context_status}")
     if binding is not None:
         say(f"Delivery: {binding.delivery}")
@@ -360,6 +371,19 @@ def _execute(
                 # Attaching replaced the screen that carried the warning (R7).
                 typer.echo("Context still not delivered. When the native prompt is ready, run:")
                 typer.echo(_refresh_command(root, project, binding.profile, assistant))
+                current = view.binding
+                if current and (current.session_id, current.profile) == (
+                    binding.session_id,
+                    binding.profile,
+                ):
+                    reason = context.last_reason
+                    if reason is None:
+                        # Observe once after detaching, never delay entering the terminal
+                        # or send context merely to obtain a startup diagnostic.
+                        ready, observed_reason = client.ready(session.id)
+                        reason = None if ready else observed_reason
+                    if reason:
+                        typer.echo("Native startup: " + reason)
             if code:
                 raise typer.Exit(code)
     except (AoEError, OSError, ValueError) as error:
@@ -526,6 +550,8 @@ def open_scope(
         except ValueError as error:
             raise typer.BadParameter(str(error), param_hint="--codex-sandbox") from error
     fallback = default_agent()
+    entering = default_attach() if attach is None else attach
+    deferred: _DeferredOpen = {"defer_startup": True} if entering else {}
 
     def launch(service: AoEWorkspace) -> WorkspaceView:
         if model is not None or check_choice is not None:
@@ -544,6 +570,7 @@ def open_scope(
                 )
                 if assistant is None
                 else None,
+                **deferred,
             )
         # Legacy/non-source calls keep their original application interface and behavior.
         if assistant is not None:
@@ -551,7 +578,7 @@ def open_scope(
                 raise FormatError(
                     "--codex-sandbox is a primary source-write grant; omit it for assistants"
                 )
-            return service.open(agent, new_session=new_session, fallback_agent=fallback)
+            return service.open(agent, new_session=new_session, fallback_agent=fallback, **deferred)
         if codex_sandbox is not None or (root / "sources.toml").exists():
             return service.open(
                 agent,
@@ -561,15 +588,16 @@ def open_scope(
                 choose_codex_sandbox=lambda source, stale: _choose_codex_sandbox(
                     root, source, stale
                 ),
+                **deferred,
             )
-        return service.open(agent, new_session=new_session, fallback_agent=fallback)
+        return service.open(agent, new_session=new_session, fallback_agent=fallback, **deferred)
 
     _execute(
         root,
         project,
         profile,
         launch,
-        attach=default_attach() if attach is None else attach,
+        attach=entering,
         recovery_on_error=True,
         assistant=assistant,
         required_agent="antigravity" if agy else None,

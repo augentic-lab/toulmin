@@ -238,6 +238,16 @@ If preferences were saved but startup failed, select that configured agent on th
 `open` rather than adding the same name again. Ordinary `runs/current-*.txt` pointers and
 other non-Markdown raw artifacts do not need conversion into formal Run objects.
 
+The conversation menu reads native facts first; selected entry still validates current
+project data. When attaching, Toulmin enters the terminal while startup finishes and
+delivers context once the native prompt is ready. The screen reports context still waiting
+when needed; submitted/uncertain messages are not automatically retried.
+
+Assistants follow the primary's AoE group on open and retain separate working directories.
+If AoE shows them under different repositories, switch its grouping view: terminal
+**Group by → Manual** (`g`, or `Ctrl+g` in strict mode); web **Groups**. The displayed AoE
+group identifies their logical placement. These views do not move files or merge chats.
+
 For optional Gemini independent reviews, see [Gemini review setup](gemini-review.md).
 Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
 `toulmin open --agent antigravity`; see [native setup and recovery](gemini-native.md).

@@ -1,5 +1,48 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE2 entry latency and project sidebar placement
+
+- The researcher confirmed OE1-F1 entry succeeds, then reported slow opening and assistants
+  appearing apart from the primary in AoE. They clarified this means sidebar/list placement,
+  not shared native cwd. Keep the independent assistant directory and native history.
+- Read-only public AoE queries show both reported sessions already in research/benchmark-
+  evaluation; repository-based views can still split their distinct working repositories.
+  Checked upstream v1.22.0 UI/CLI rules for Manual/Groups display without modifying AoE
+  preferences. New helper creation/reuse will follow the bound primary's actual group.
+- Menu profiling found repeated full project/source/context inspections. A read-only
+  before/after comparison on the reported project reduced menu observation from 2.58 s
+  to 0.17 s. Selecting/applying still performs full fresh validation. Attached opens defer
+  the old synchronous startup wait (up to 30 s) and context dispatch until the existing
+  attached watcher observes readiness; non-attached delivery and safety checks remain.
+  The timing is one fresh-process comparison of menu reads, not a cold-model benchmark.
+- Added lightweight SessionObservation, locked role preparation and deferred attached
+  startup. Full selection-time data/context checks, quiet input, fresh native identity,
+  source freshness, uncertain-delivery safeguards and explicit receipts remain. The first
+  full sweep exposed three missing post-attach trust/permission/dead-pane diagnostics;
+  the watcher now retains its last refusal/error, and a fast detach gets one read-only
+  readiness observation after attachment, preserving detailed recovery guidance.
+- Assistants inherit the same-profile primary's actual public group at creation and
+  reconcile an existing group's metadata on explicit open, with verification. Native cwd,
+  identity, receipt, session ID and history are preserved. Status/menu are read-only;
+  missing/foreign-profile primaries or old CLI metadata retain existing placement.
+  Both reported sessions already share research/benchmark-evaluation; repository views
+  can still separate their different repositories. The CLI and guides explain TUI
+  Group by > Manual (g; Ctrl+g in strict mode) and web Groups, verified against official
+  AoE v1.22.0 UI definitions. No global/client UI preferences were changed.
+- Verified all 2,699 collected cases passed: 2,694 in eight sandbox shards and five existing
+  private-tmux integrations outside the sandbox (4.18 s). Includes 31 new latency/group
+  cases; 85 focused native-permission/attach cases passed after the diagnostics fix.
+  Locked offline dev+tui sync, Ruff lint/format (319 files), mypy (144 source files), help,
+  whitespace and offline wheel checks passed. The extracted package's six changed runtime
+  modules match checked source bytes; an earlier extracted-package fake-client smoke also
+  exercised deferred preparation, group inheritance and group-only reuse without replay.
+- Evidence: ~/notes/toulmin/oe2-entry-2026-11-25/. Read-only queries/profiling on the reported
+  workspace; temporary fixtures for behavior tests. No real model launch/message, research
+  data edit or native cwd/history change. No L1/L2/schema, formal authority, Chief or native
+  permission changes. Researcher-perceived latency/placement remains the live retry.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: select Manual/Groups in AoE for logical project placement and retry open.
+
 ## 2026-11-25 — OE1-F1 raw run artifacts blocking native entry
 
 - The researcher reported assistant startup failing on current-*.txt under project runs/.

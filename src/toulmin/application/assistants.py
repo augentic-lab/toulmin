@@ -417,6 +417,30 @@ class AoEAssistant(AoEWorkspace):
             "prefix as the commands above for all toulmin commands.\n"
         )
 
+    def _prepare_open(self) -> None:
+        self._prepare()
+
+    def _creation_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
+        primary = AoEWorkspace(self.root, self.project)._read()
+        if primary is None or primary.profile != profile or primary.session_id is None:
+            return None
+        return next(
+            (
+                row.group
+                for row in sessions
+                if row.id == primary.session_id and row.tool == primary.agent
+            ),
+            None,
+        )
+
+    def _align_session(self, client: AoEClient, session: AoESession) -> AoESession:
+        if session.group is None:
+            return session  # Legacy CLI/fake clients without group metadata retain compatibility.
+        group = self._creation_group(client.profile, client.list_sessions())
+        if group is None or session.group == group:
+            return session
+        return self._observed(client.move_group(session.id, group), client.profile)
+
     def open(
         self,
         agent: str | None = None,
@@ -427,6 +451,7 @@ class AoEAssistant(AoEWorkspace):
         choose_codex_sandbox: Callable[[ResolvedSource, bool], str] | None = None,
         model: str | None = None,
         check_choice: Callable[[Binding | None], None] | None = None,
+        defer_startup: bool = False,
     ) -> WorkspaceView:
         from toulmin.application.native_models import validate_model
 
@@ -435,15 +460,13 @@ class AoEAssistant(AoEWorkspace):
             raise FormatError("Unsupported native assistant agent")
         if codex_sandbox is not None:
             raise FormatError("Primary source-write grants do not apply to assistant sessions")
-        with self._lock():
-            self._state()  # invalid research must not leave a partial launch
-            self._prepare()
         return super().open(
             agent,
             new_session=new_session,
             fallback_agent=fallback_agent,
             model=model,
             check_choice=check_choice,
+            defer_startup=defer_startup,
         )
 
     def bind(

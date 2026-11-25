@@ -574,7 +574,16 @@ def test_agy_shortcut_infers_project_attaches_and_reuses_without_touching_primar
     ready(main)
     original = main.binding_path.read_bytes()
     attached = []
-    monkeypatch.setattr(fake, "attach", lambda sid: attached.append(sid) or 0)
+    delivered = threading.Event()
+    fake.on_send = delivered.set
+    monkeypatch.setattr("toulmin.application.attached_context.POLL_SECONDS", 0.001)
+
+    def attach(sid):
+        attached.append(sid)
+        assert delivered.wait(5), "context was not delivered while attached"
+        return 0
+
+    monkeypatch.setattr(fake, "attach", attach)
     monkeypatch.chdir(root / "projects/demo")
     runner = CliRunner()
     for _ in range(2):

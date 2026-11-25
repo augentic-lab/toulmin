@@ -17,6 +17,7 @@ class AttachedContext:
     def __init__(self, workspace: AoEWorkspace, client: AoEClient, view: WorkspaceView):
         self.workspace, self.client, self.initial = workspace, client, view
         self.latest: WorkspaceView | None = None
+        self.last_reason: str | None = None
         self.stop = threading.Event()
         self.thread: threading.Thread | None = None
 
@@ -57,7 +58,8 @@ class AttachedContext:
                     or binding.delivery != "prepared"
                 ):
                     return
-                ready, _ = self.client.ready(expected.session_id)
+                ready, reason = self.client.ready(expected.session_id)
+                self.last_reason = None if ready else reason
                 if self.stop.is_set() or time.monotonic() >= deadline:
                     return
                 if not ready:
@@ -82,6 +84,7 @@ class AttachedContext:
                     expected = current
                     continue
                 return
-            except (AoEError, OSError, ValueError):
+            except (AoEError, OSError, ValueError) as error:
+                self.last_reason = str(error)
                 # Keep the binding's existing diagnostics and explicit recovery path.
                 return
