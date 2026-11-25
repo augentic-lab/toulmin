@@ -1,5 +1,34 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE3 explicit project conversation association design
+
+- The researcher identified that Manual changes the entire AoE list and asked for a
+  better design. OE2's entry improvement and metadata-group support remain technically
+  verified; they do not establish project ownership across repository/organisation views.
+  Current authorization is design only, not implementation or existing-session migration.
+- Proposed D1-D6 in ~/notes/toulmin/project-session-association-design.md: stable local L3
+  scope identity; independent execution directories/history; family-first presentation in
+  supported existing axes without changing global preferences; a generic public AoE
+  association capability with shared TUI/web projection; previewed metadata-only adoption;
+  capability-aware compatibility and retirement of automatic group mirroring on that path.
+  Native operation, actual role bindings and scientific authority remain independent.
+- Reviewed Toulmin bindings/groups and official AoE v1.22.0 session projection, workspace
+  construction, repository registry, sidebar axes, public routes and plugin contracts.
+  No suitable public logical-association/grouping override was found in those reviewed
+  interfaces; plugin badges/pages alone do not meet the target. This is a version-scoped
+  code/contract inference, not a claim of a completed upstream implementation.
+- The design specifies ownership/identity, view placement, filters/lifecycle, concurrent
+  reconciliation and recovery, clones/profiles, existing-session adoption and rollback.
+  It proposes OE4 contract freezing before OE5 host support, OE6 Toulmin integration and
+  OE7 provider-free migration/view checks. D1-D6 await researcher review; all proposed
+  acceptance cases are NOT RUN. No L0/L1/L2 change or new format was applied.
+- Validation: source/reference inspection, Markdown/link checks and git diff checks only.
+  Product tests were not run for this documentation-only turn. No code, live session,
+  research workspace, AoE preference, native cwd/history or model setting changed.
+  Source-review evidence: ~/notes/toulmin/oe3-project-session-association-2026-11-25/.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: researcher reviews D1-D6; recommended next slice is OE4 interface-contract design.
+
 ## 2026-11-25 — OE2 entry latency and project sidebar placement
 
 - The researcher confirmed OE1-F1 entry succeeds, then reported slow opening and assistants

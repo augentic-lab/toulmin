@@ -62,6 +62,16 @@ remains separate.
   window. Primary groups are inherited/reconciled through public metadata, preserving
   cwd, IDs/history and receipts. Manual/Groups display guidance is included. Live retry
   remains the researcher's; no actual model launch or research workspace mutation.
+- [x] OE3 (requested 2026-11-25) — Design explicit project conversation associations,
+  independent of native cwd and the global AoE grouping axis. Document identity, family
+  projection, public-host capability, metadata-only adoption/recovery and scope boundaries.
+  Design: ~/notes/toulmin/project-session-association-design.md. D1-D6 are proposed, not
+  accepted; no feature, migration or acceptance walkthrough was run.
+- [ ] OE3 review — Researcher ruling on D1-D6. Recommended: accept the explicit family
+  design and proceed first to OE4 contract freezing. Manual remains only an OE2 fallback.
+- [ ] OE4-OE7 (candidates, not authorized) — Freeze the AoE association contract; implement
+  shared host/UI support; integrate reviewed Toulmin reconciliation; verify views/adoption.
+  Each slice requires subsequent authorization; no global view or native directory migration.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

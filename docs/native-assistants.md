@@ -57,6 +57,11 @@ code directories can appear apart even when their explicit group matches. Use th
 mode does not require moving directories or rebuilding conversations. Open prints the
 observed group and this hint for assistants. Native permission boundaries remain the same.
 
+This is an OE2 compatibility aid: the grouping axis is a whole-view choice, and shared
+manual groups do not establish logical project membership in repository/organisation
+views. The proposed OE3 association design is pending review (see TODO.md); it is not
+implemented and does not authorize migration or changing native working directories.
+
 Assistants discuss, question and draft. The primary integrates their work and presents
 proposals; the researcher still decides formal objects, stages, Briefs and handoffs.
 An assistant does not become an independent reviewer merely because it is another
