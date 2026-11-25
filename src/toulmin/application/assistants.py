@@ -482,6 +482,11 @@ class AoEAssistant(AoEWorkspace):
     def status(self, *, check_session: bool = True) -> WorkspaceView:
         return replace(super().status(check_session=check_session), assistant=self.name)
 
+    def _context_requires_latest_state(self) -> bool:
+        # A read receipt attests the frozen snapshot, not concurrent project changes.
+        # Archive integrity, role/cwd and native identity are still checked separately.
+        return False
+
     def _check_receipt_identity(self, binding: Binding) -> None:
         if binding.session_id is None:
             raise FormatError("Assistant context has no native session")

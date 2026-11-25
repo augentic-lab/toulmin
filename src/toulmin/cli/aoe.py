@@ -288,6 +288,8 @@ def _present(
     elif view.context_status.startswith("stale"):
         say("Refresh the saved context:")
         say(_refresh_command(root, project, binding.profile if binding else None, view.assistant))
+    elif view.assistant and "project updates available" in view.context_status:
+        say("New project data is available; refresh when this assistant's task needs it.")
 
 
 def _execute(

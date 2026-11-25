@@ -282,7 +282,7 @@ def test_stale_result_keeps_original_context_provenance(environment):
     original = ready(helper)
     charter = root / "projects/demo/PROJECT.md"
     charter.write_bytes(charter.read_bytes() + b"\n")
-    assert helper.status().context_status.startswith("stale")
+    assert "project updates available" in helper.status().context_status
     published = note(helper)
     assert (
         decode(published.read_bytes()).header["context_fingerprint"] == original.binding.fingerprint

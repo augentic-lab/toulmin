@@ -1071,7 +1071,11 @@ class AoEWorkspace:
                 )
             if not self._same_identity(observed, binding):
                 raise FormatError("Native conversation changed before delivery; run refresh again")
-            if self._state().fingerprint != binding.fingerprint:
+            current_state = self._state()  # Validate data/journal even for snapshot readers.
+            if (
+                self._context_requires_latest_state()
+                and current_state.fingerprint != binding.fingerprint
+            ):
                 raise FormatError("Research changed before delivery; run refresh again")
             if cancelled is not None and cancelled():
                 return  # Readiness/state observations may have outlasted native attach.
@@ -1173,8 +1177,15 @@ class AoEWorkspace:
             except FormatError as error:
                 diagnostics.append(str(error))
                 status = "invalid context"
-            if state.fingerprint != binding.fingerprint:
-                status = "stale context; refresh required"
+            else:
+                if state.errors and not self._context_requires_latest_state():
+                    status = "invalid project state; inspect errors"
+                elif state.fingerprint != binding.fingerprint:
+                    status = (
+                        "stale context; refresh required"
+                        if self._context_requires_latest_state()
+                        else f"{binding.delivery} snapshot; project updates available"
+                    )
         if binding.message:
             diagnostics.append(binding.message)
         if binding.session_id is None:
@@ -1769,6 +1780,10 @@ class AoEWorkspace:
             return False, str(error)
         return True, f"sent to {binding.agent} session {binding.session_id}"
 
+    def _context_requires_latest_state(self) -> bool:
+        """Primary delivery/receipts retain the current-state and source-pin boundary."""
+        return True
+
     def _check_receipt_identity(self, binding: Binding) -> None:
         if binding.agent == "antigravity":
             if binding.session_id is None:
@@ -1784,7 +1799,11 @@ class AoEWorkspace:
             if not binding or not binding.context or token != binding.token:
                 raise FormatError("Receipt token does not match the current context")
             self._verify_context(binding)
-            if self._state().fingerprint != binding.fingerprint:
+            current_state = self._state()  # Corruption/publication is not an ordinary update.
+            if (
+                self._context_requires_latest_state()
+                and current_state.fingerprint != binding.fingerprint
+            ):
                 raise FormatError("Context is stale; refresh before acknowledging")
             self._check_receipt_identity(binding)
             if binding.delivery == "acknowledged":

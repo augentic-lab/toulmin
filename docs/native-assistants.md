@@ -76,6 +76,25 @@ proposals; the researcher still decides formal objects, stages, Briefs and hando
 An assistant does not become an independent reviewer merely because it is another
 conversation: GM1's fresh isolated review contract remains separate.
 
+## Project updates and read receipts
+
+An assistant reads a frozen context snapshot. Ordinary project updates, including the
+primary appending notebook.md, are reported as `project updates available`; they do not
+block delivery or acknowledgement of that already prepared, intact snapshot. `ack`
+records the current token and its original fingerprint, without claiming newer inputs
+were read. A repeated receipt remains idempotent while newer project data is available.
+
+Continue the current assistant task on its received inputs. Request an explicit refresh
+when the task needs newer inputs; refresh/open can prepare a new snapshot and token, and
+the old token then stops matching. New files are not automatically sent into a busy
+conversation. Shared notes retain the fingerprint of the snapshot actually acknowledged.
+
+Archive integrity, role/drafts identity, profile uniqueness and native conversation
+identity remain strict. Damaged snapshots are errors, not ordinary update notices.
+Current project validation and pending-publication guards also remain strict.
+Primary-session freshness and source-pin receipt rules remain unchanged. Independent
+reviews remain fresh isolated operations, and no read receipt approves research.
+
 ## Files and write boundary
 
 An assistant starts in its own `projects/PROJECT/runs/assistants/NAME/drafts/`, with

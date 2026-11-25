@@ -93,6 +93,14 @@ remains separate.
   is unclear. Fifteen metadata-only moves verified: thirteen across seven repositories,
   two home-directory sessions in inbox; zero live ungrouped sessions remain. Preserve
   all other memberships and native identities/commands/cwd. No product code change.
+- [x] OE-C1 (authorized 2026-11-25) — Make ordinary project updates advisory for assistant
+  snapshots: acknowledge the intact bound token/fingerprint, continue the current task,
+  refresh when newer inputs are needed. Retain primary/source-pin, native identity,
+  token, archive and role/drafts checks. No automatic push or real-session receipt.
+  Implemented; thirteen new cases and all 2,717 regression cases passed. Read-only status
+  of the reported helper shows an acknowledged snapshot with updates available, with its
+  binding unchanged. Revised guide arrives on the next explicit open/refresh; real-session
+  ack/refresh was not performed, and researcher usability acceptance is not claimed.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

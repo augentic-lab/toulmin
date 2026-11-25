@@ -1,5 +1,37 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE-C1 advisory assistant context updates
+
+- The researcher reported repeated assistant refresh/ack loops when the primary updates
+  notebook.md, and chose advisory project updates with refresh on demand. Reproduced
+  the old stale-receipt error on a temporary Codex assistant before changing behavior.
+- Assistant delivery/ack now refer to the intact current bound snapshot/token, even if
+  healthy project files have advanced. Status reports the delivery state plus project
+  updates available; CLI/guide describe refresh as task-dependent. Explicit refresh/open
+  still prepares new inputs/token, and old tokens stop matching. Shared-note provenance
+  retains the fingerprint of the inputs actually acknowledged, not the latest project.
+- Kept current data/publication validation, archive integrity, role/drafts, scope/profile
+  uniqueness and native identity checks. Primary freshness/source-pin receipt behavior
+  and snapshot-preparation consistency are unchanged. Invalid snapshots/current project
+  data remain errors instead of being overwritten by an advisory update status.
+- Added thirteen cases covering all three providers, pending/repeated receipts, deferred
+  delivery, explicit refresh, superseded tokens, damaged archives/current data, changed
+  identity, CLI wording and strict source-primary behavior. Related sweep: 124 passed.
+  All 2,717 regression cases passed (2,711 in eight sandbox shards, six private tmux
+  cases on the same runtime source). Ruff lint/format, mypy and locked offline dev+tui
+  sync passed. An initial sandbox run exhausted temporary inodes; removed only completed
+  task-owned fixture directories, retained logs and reran all 2,711 sandbox cases cleanly.
+  After clarifying that explicit refresh delivers context but its receipt requires reading,
+  73 assistant cases passed again; final lint/format, mypy, CLI help and diff checks passed.
+- Read-only observation of the reported analysis-methods/gemini returned acknowledged
+  snapshot; project updates available, with zero project errors and an unchanged binding
+  hash. No real-session ack, refresh, message, launch or research edit was performed.
+  Existing conversations receive the revised assistant guide on their next explicit
+  open/refresh; previously archived guides are retained intact.
+  Evidence: ~/notes/toulmin/oe-c1-assistant-updates-2026-11-25/.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: load the revised guide at the next explicit open/refresh, then refresh on demand.
+
 ## 2026-11-25 — OE-M2 remaining ungrouped conversations
 
 - The researcher approved repos/REPOSITORY for other repository sessions and inbox
