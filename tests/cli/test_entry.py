@@ -6,9 +6,9 @@ Temporary directories and fake AoE only; the user's real config is isolated by c
 import pytest
 from typer.testing import CliRunner
 
-from toulmin.cli import aoe, decide, entry, settings
+from toulmin.cli import agent_entry, aoe, decide, entry, settings
 from toulmin.cli.app import app
-from toulmin.cli.initialize import initialize, initialize_workspace
+from toulmin.cli.initialize import _templates, initialize, initialize_workspace
 
 
 @pytest.fixture(autouse=True)
@@ -43,6 +43,12 @@ def opened(monkeypatch):
         action(Service())
 
     monkeypatch.setattr(aoe, "_execute", execute)
+    # Scope/preference tests stop at the conversation entry boundary.
+    monkeypatch.setattr(
+        agent_entry,
+        "run",
+        lambda root, project, profile: aoe.open_scope(root, project, profile, None),
+    )
     return calls
 
 
@@ -238,6 +244,12 @@ def test_open_refuses_unrelated_directories_and_project_before_init(tmp_path, mo
 
 
 def test_open_selects_workspace_or_the_child_you_are_in(workspace, monkeypatch, opened):
+    for name in ("scheduling", "other"):
+        for relative, content in _templates(name).items():
+            if relative.parts[:2] == ("projects", name):
+                target = workspace / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(content)
     child = workspace / "projects/scheduling/notes"
     child.mkdir(parents=True)
     assert run("open", cwd=workspace / "shared", monkeypatch=monkeypatch).exit_code == 0

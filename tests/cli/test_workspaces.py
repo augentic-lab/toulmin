@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from toulmin.cli import aoe, entry, registry, workspaces
 from toulmin.cli.app import app
-from toulmin.cli.initialize import initialize, initialize_workspace
+from toulmin.cli.initialize import _templates, initialize, initialize_workspace
 from toulmin.protocols import workspace_change
 
 
@@ -255,7 +255,11 @@ def test_inside_a_workbench_the_picker_is_not_shown(two, monkeypatch, opened, te
 
 def test_in_opens_by_name_case_insensitively_or_by_path(two, away, opened, monkeypatch):
     first, second = two
-    (second / "projects/scheduling").mkdir()
+    for relative, content in _templates("scheduling").items():
+        if relative.parts[:2] == ("projects", "scheduling"):
+            target = second / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
     assert run("open", "--in", "serving research").exit_code == 0
     assert run("open", "--in", str(second), "scheduling").exit_code == 0
     assert opened == [

@@ -3,7 +3,7 @@
 import pytest
 from typer.testing import CliRunner
 
-from toulmin.cli import aoe, entry, projects, registry
+from toulmin.cli import agent_entry, aoe, entry, projects, registry
 from toulmin.cli.app import app
 from toulmin.cli.initialize import _templates, initialize_workspace
 from toulmin.core.atomic import digest
@@ -49,6 +49,12 @@ def add_child(root, name):
 def opened(monkeypatch):
     calls = []
     monkeypatch.setattr(entry, "open_scope", lambda *args, **kwargs: calls.append((args, kwargs)))
+    # These tests isolate scope discovery; conversation selection has its own suite.
+    monkeypatch.setattr(
+        agent_entry,
+        "run",
+        lambda root, project, profile: entry.open_scope(root, project, profile, None),
+    )
     return calls
 
 

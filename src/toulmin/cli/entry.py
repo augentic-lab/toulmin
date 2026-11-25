@@ -1,6 +1,6 @@
 """The one command to remember (WX2): ``toulmin open`` from wherever the researcher is.
 
-It only chooses the root and scope, then delegates to ``aoe open`` unchanged. It never
+It chooses root/scope and interactive project agents, then delegates native operations. It never
 initializes without an explicit yes in a terminal, and never approves anything. When no
 workbench is found it offers the known workspaces (WX6), which ``--in`` opens by name or path.
 """
@@ -13,12 +13,14 @@ from typing import Annotated
 
 import typer
 
+from toulmin.adapters.aoe import AoEError
 from toulmin.cli.aoe import (
     Agent,
     Agy,
     Assistant,
     Attach,
     CodexSandbox,
+    Model,
     NewSession,
     Profile,
     agy_options,
@@ -236,6 +238,7 @@ def open_research(
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
     agy: Agy = False,
+    model: Model = None,
     workspace: Annotated[
         bool,
         typer.Option(
@@ -336,7 +339,42 @@ def open_research(
             )
     note(base)
     _pending(base)
-    if agy:
+    if (
+        project is not None
+        and _interactive()
+        and not any(
+            (
+                agy,
+                assistant is not None,
+                agent is not None,
+                new_session,
+                model is not None,
+                codex_sandbox is not None,
+                attach is not None,
+            )
+        )
+    ):
+        from toulmin.cli.agent_entry import run
+
+        try:
+            run(base, project, profile)
+        except (AoEError, OSError, ValueError) as error:
+            raise _fail(str(error)) from error
+        return
+    if model is not None:
+        open_scope(
+            base,
+            project,
+            profile,
+            agent,
+            new_session=new_session,
+            attach=attach,
+            codex_sandbox=codex_sandbox,
+            assistant=assistant,
+            agy=agy,
+            model=model,
+        )
+    elif agy:
         open_scope(
             base,
             project,

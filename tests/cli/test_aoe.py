@@ -381,11 +381,9 @@ def test_invalid_agent_is_rejected_before_service_work(workbench, fake_service):
     assert fake_service.calls == []
 
 
-def test_binding_shows_the_reported_model_or_the_cli_default(workbench, fake_service):
+def test_binding_shows_only_the_model_reported_by_the_cli(workbench, fake_service):
     result = invoke(workbench, "status", "demo")
-    assert "Model: not yet reported (the native CLI's own configured default applies)" in (
-        result.output
-    )
+    assert "Model: not yet reported by the native CLI" in (result.output)
     fake_service.result = replace(
         fake_service.result, model=ModelReport("gpt-6-luna", "medium", "/fixture/log.jsonl")
     )

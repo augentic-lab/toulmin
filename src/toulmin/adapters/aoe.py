@@ -239,6 +239,7 @@ class AoEClient:
         add_directory: Path | None = None,
         codex_sandbox: str | None = None,
         native_launcher: Path | None = None,
+        model: str | None = None,
     ) -> AoESession:
         """Create and launch one native session at ``root``; ``project`` None is the workspace."""
         try:
@@ -253,6 +254,11 @@ class AoEClient:
             raise AoEError("AoE session title must be one printable line of at most 200 characters")
         if agent not in NATIVE_AGENTS:
             raise AoEError("AoE native agent must be codex, claude or antigravity")
+        if model is not None and (
+            not isinstance(model, str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./:-]{0,199}", model)
+        ):
+            raise AoEError("Native model must be a model ID/alias")
         if agent == "antigravity" and native_launcher is None:
             raise AoEError("Antigravity requires a managed native launcher")
         if native_launcher is not None and (
@@ -275,6 +281,7 @@ class AoEClient:
         if not root.is_dir():
             raise AoEError(f"AoE root is not a directory: {root}")
         extra: tuple[str, ...] = ()
+        native = ["--model", model] if model is not None else []
         if add_directory is not None:
             directory = add_directory.expanduser().resolve()
             if not directory.is_dir():
@@ -292,8 +299,14 @@ class AoEClient:
                 )
             # AoE persists this shell-quoted string for resume/restart. Only a local
             # explicit choice adds a sandbox; native trust/approvals remain untouched.
-            native = ["--sandbox", "workspace-write"] if codex_sandbox == "workspace-write" else []
-            extra = ("--extra-args", shlex.join([*native, "--add-dir", str(directory)]))
+            native = [
+                *(["--sandbox", "workspace-write"] if codex_sandbox == "workspace-write" else []),
+                *native,
+                "--add-dir",
+                str(directory),
+            ]
+        if native:
+            extra = ("--extra-args", shlex.join(native))
         output = self._run(
             "add",
             str(root),
@@ -327,6 +340,17 @@ class AoEClient:
     def remove(self, session_id: str) -> None:
         """Move one session to AoE's trash (restorable there); never ``--purge``."""
         self._run("remove", _validate_id(session_id))
+
+    def archive(self, session_id: str) -> None:
+        """Archive one explicitly confirmed quiet native session and await public state."""
+        self._run("session", "archive", _validate_id(session_id))
+        deadline = time.monotonic() + 10
+        while (state := self.show(session_id).state) == "live":
+            if time.monotonic() >= deadline:
+                raise AoEError("Archive state is not visible yet; inspect before replacing")
+            time.sleep(0.2)
+        if state not in {"archived", "trashed"}:
+            raise AoEError("Archive is not confirmed; inspect before replacing")
 
     def send(self, session_id: str, message: str) -> None:
         _validate_id(session_id)

@@ -105,6 +105,11 @@ V4_FIELDS = (*V3_FIELDS, "catalog_sha256", "definition_sha256")
 
 class _CodexLaunchOptions(TypedDict, total=False):
     codex_sandbox: str
+    model: str
+
+
+class _ModelLaunchOptions(TypedDict, total=False):
+    model: str
 
 
 @dataclass(frozen=True)
@@ -1253,12 +1258,18 @@ class AoEWorkspace:
         fallback_agent: str = "codex",
         codex_sandbox: str | None = None,
         choose_codex_sandbox: Callable[[ResolvedSource, bool], str] | None = None,
+        model: str | None = None,
+        check_choice: Callable[[Binding | None], None] | None = None,
     ) -> WorkspaceView:
         """Reuse the bound session, or create one with ``agent``.
 
         Without ``agent`` a new session uses the replaced binding's agent, else
         ``fallback_agent``. An existing binding keeps its own agent.
         """
+        from toulmin.application import native_models
+
+        native_models.validate_model(model)
+        model_options: _ModelLaunchOptions = {"model": model} if model is not None else {}
         if agent is not None and agent not in NATIVE_AGENTS:
             raise FormatError("Native agent must be codex, claude or antigravity")
         if fallback_agent not in NATIVE_AGENTS:
@@ -1277,6 +1288,9 @@ class AoEWorkspace:
                 self._revalidate_launch_choice(choice[0])
             state = self._state()
             binding = self._read()
+            native_models.read(self)  # reject damaged launch provenance before replacing bindings
+            if check_choice is not None:
+                check_choice(binding)
             client = self._client(binding)
             self._unique(client.profile, "")
             replaced = binding
@@ -1313,6 +1327,8 @@ class AoEWorkspace:
                     history.mkdir(exist_ok=True)
                     write_atomic(history / f"{uuid4().hex}.json", self.binding_path.read_bytes())
                 self._save(binding)
+                if model is not None:
+                    native_models.prepare(self, binding, model)
                 try:
                     if agent == "antigravity":
                         assert launcher is not None
@@ -1323,13 +1339,14 @@ class AoEWorkspace:
                             title=binding.title or f"Toulmin: {self.project}",
                             add_directory=self.root if binding.version in {3, 4} else None,
                             native_launcher=launcher,
+                            **model_options,
                         )
                         antigravity_native.claim(
                             self.directory, session.command, session.id, client.profile
                         )
                     elif binding.version == 1:
                         assert self.project is not None
-                        session = client.create(self.root, self.project, agent)
+                        session = client.create(self.root, self.project, agent, **model_options)
                     elif binding.version in {3, 4}:
                         # Only opted-in launches add a sandbox argument. Keeping it out
                         # of the binding preserves v1/v2/v3 and manually configured AoE
@@ -1337,6 +1354,8 @@ class AoEWorkspace:
                         options: _CodexLaunchOptions = (
                             {"codex_sandbox": sandbox} if sandbox == "workspace-write" else {}
                         )
+                        if model is not None:
+                            options["model"] = model
                         session = client.create(
                             Path(binding.cwd) if binding.cwd else self.root,
                             self.project,
@@ -1347,7 +1366,7 @@ class AoEWorkspace:
                         )
                     else:
                         session = client.create(
-                            self._cwd(), self.project, agent, title=binding.title
+                            self._cwd(), self.project, agent, title=binding.title, **model_options
                         )
                 except AoEError as error:
                     sid = getattr(error, "session_id", None)
@@ -1359,6 +1378,7 @@ class AoEWorkspace:
                 created = True
             else:
                 self._check_reused_policy(binding, codex_sandbox)
+                native_models.check_reuse(self, binding, model)
             if binding.session_id is None:
                 candidates = self._creation_candidates(client, binding)
                 if len(candidates) != 1:
@@ -1380,6 +1400,7 @@ class AoEWorkspace:
                 client, binding.session_id, claim=binding.agent == "antigravity", fresh=True
             )
             self._check_session(session, binding)
+            native_models.finish(self, binding)
             self._checkout_available(client, session.id)
             self._unique(client.profile, session.id)
             binding = self._sync_identity(binding, session)

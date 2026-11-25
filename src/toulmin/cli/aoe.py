@@ -13,7 +13,7 @@ import typer
 
 from toulmin.adapters.aoe import AoEClient, AoEError
 from toulmin.adapters.provider_logs import ModelReport, SessionUsage
-from toulmin.application.aoe import AoEWorkspace, WorkspaceView, render_scope
+from toulmin.application.aoe import AoEWorkspace, Binding, WorkspaceView, render_scope
 from toulmin.application.attached_context import AttachedContext
 from toulmin.application.native_policy import LOCAL, validate_mode
 from toulmin.application.sources import ResolvedSource
@@ -58,6 +58,12 @@ Agy = Annotated[
         "--agy",
         help="Open the project's agy assistant (default name: gemini) and attach. "
         "--assistant selects another name; --no-attach prints state only.",
+    ),
+]
+Model = Annotated[
+    str | None,
+    typer.Option(
+        "--model", help="Native model ID for a new conversation; reuse never silently changes it."
     ),
 ]
 
@@ -156,9 +162,9 @@ def _undelivered(view: WorkspaceView, bound_only: bool) -> bool:
 
 
 def _model_line(model: ModelReport | None, agent: str) -> str:
-    """Which model answered, as the native CLI logged it; Toulmin never chooses one."""
+    """Observed model from the native CLI, independent of any requested launch model."""
     if model is None:
-        return "Model: not yet reported (the native CLI's own configured default applies)"
+        return "Model: not yet reported by the native CLI"
     effort = f", effort {model.effort}" if model.effort else ""
     if agent == "antigravity":
         return f"Model: {model.model}{effort} (reported by the native status receipt)"
@@ -287,6 +293,8 @@ def _execute(
     card: bool = True,  # UX5: every project screen shows the card, not the agent's state card
     assistant: str | None = None,
     required_agent: str | None = None,
+    selection: str | None = None,
+    selected_model: str | None = None,
 ) -> None:
     workspace = None
     try:
@@ -309,6 +317,15 @@ def _execute(
                 required_agent=required_agent,
             )
         view = action(workspace)
+        if selection is not None:
+            from toulmin.application.agent_config import record_selection
+
+            record_selection(
+                workspace,
+                selection,
+                selected_model,
+                view.binding.session_id if view.binding else None,
+            )
         if json_output:
             typer.echo(json.dumps(asdict(view), indent=2, sort_keys=True, default=str))
         else:
@@ -447,6 +464,7 @@ def open_workspace(
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
     agy: Agy = False,
+    model: Model = None,
 ) -> None:
     """Open or recover one research session, with checked context delivery."""
     agent, assistant, attach = agy_options(
@@ -463,6 +481,7 @@ def open_workspace(
         codex_sandbox=codex_sandbox,
         assistant=assistant,
         agy=agy,
+        model=model,
     )
 
 
@@ -477,6 +496,9 @@ def open_scope(
     codex_sandbox: str | None = None,
     assistant: str | None = None,
     agy: bool = False,
+    model: str | None = None,
+    selection: str | None = None,
+    check_choice: Callable[[Binding | None], None] | None = None,
 ) -> None:
     """Shared by ``aoe open`` and ``toulmin open``: flags first, then preferences."""
     agent, assistant, attach = agy_options(
@@ -486,6 +508,18 @@ def open_scope(
         raise typer.BadParameter("--agy needs a project; pass PROJECT", param_hint="--agy")
     if agent is not None and agent not in AGENTS:
         raise typer.BadParameter("expected codex, claude or antigravity", param_hint="--agent")
+    if project is not None:
+        from toulmin.application.agent_config import read
+
+        try:
+            configured = read(root, project)
+        except (OSError, ValueError) as error:
+            raise typer.BadParameter(str(error), param_hint="agents.toml") from error
+        if configured.sha256 and selection is None:
+            typer.echo(
+                "Project agent preferences are available; explicit flags keep direct behavior. "
+                "Use interactive open to review role/model changes."
+            )
     if codex_sandbox is not None:
         try:
             validate_mode(codex_sandbox)
@@ -494,6 +528,23 @@ def open_scope(
     fallback = default_agent()
 
     def launch(service: AoEWorkspace) -> WorkspaceView:
+        if model is not None or check_choice is not None:
+            from toulmin.application.native_models import validate_model
+
+            validate_model(model)
+            return service.open(
+                agent,
+                new_session=new_session,
+                fallback_agent=fallback,
+                model=model,
+                check_choice=check_choice,
+                codex_sandbox=codex_sandbox,
+                choose_codex_sandbox=(
+                    lambda source, stale: _choose_codex_sandbox(root, source, stale)
+                )
+                if assistant is None
+                else None,
+            )
         # Legacy/non-source calls keep their original application interface and behavior.
         if assistant is not None:
             if codex_sandbox is not None:
@@ -522,6 +573,8 @@ def open_scope(
         recovery_on_error=True,
         assistant=assistant,
         required_agent="antigravity" if agy else None,
+        selection=selection,
+        selected_model=model,
     )
 
 
@@ -595,6 +648,24 @@ def refresh_workspace(
 ) -> None:
     """Prepare changed research context and submit it only when the native session is ready."""
     project = _select(project, workspace)
+    if project is not None:
+        from toulmin.application.agent_config import read
+
+        try:
+            plan = read(root, project)
+            if plan.sha256 and _interactive() and assistant is None and not resend:
+                from toulmin.cli.agent_entry import run
+
+                run(root, project, profile, mode="refresh")
+                return
+            if plan.sha256:
+                typer.echo(
+                    "Project agent preferences are available; role/model changes need "
+                    "interactive open confirmation."
+                )
+        except (AoEError, OSError, ValueError) as error:
+            typer.echo(f"Error: {error}", err=True)
+            raise typer.Exit(1) from error
     _execute(
         root,
         project,

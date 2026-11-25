@@ -226,6 +226,15 @@ toulmin open tail-latency --assistant second-look --agent antigravity
 toulmin aoe assistants tail-latency
 ```
 
+For guided selection, run `toulmin open tail-latency` in a terminal. Select a current
+conversation to continue, `n` to add an agent/model and choose primary or assistant, or
+`e` to edit project preferences. A new agent defaults to assistant when a primary exists.
+The menu saves reviewed preferences in `projects/tail-latency/agents.toml`. Later
+`open` or interactive `aoe refresh` reads that file again and asks before applying a
+selected change. Replacing the primary requires an applied project handoff and archives
+the old conversation after confirmation; its history is retained. See the
+[project agent entry contract](docs/project-agent-entry.md) for the configuration format.
+
 Inside `projects/NAME/`, `toulmin open --agy` infers the project. The shortcut is built
 in; no shell function is needed. Use `--no-attach` to print state without entering AoE.
 
@@ -235,8 +244,10 @@ the latest published note as unconfirmed material. Native permissions remain in 
 assistants receive no additional source-write grant. See [native assistants](docs/native-assistants.md)
 for sharing, recovery and the existing handoff before changing the primary.
 
-`open` creates or reuses the selected binding. `--attach` explicitly enters its native terminal;
-otherwise the configured attach preference applies. `--agy` attaches by default, while
+Menu selection enters the chosen native terminal. Explicit flags and non-TTY calls keep
+their direct behavior: `--attach` enters the terminal, otherwise the configured attach
+preference applies. `--model MODEL_ID` selects a new conversation's native model; reuse
+refuses a different requested ID. `--agy` attaches by default, while
 `--no-attach` prints state and stays in the current shell. Native folder-trust,
 login and update prompts remain yours to resolve. If AoE still reports `starting`, open that
 AoE profile and follow the displayed `refresh` command. You can also ask the native agent to

@@ -1,5 +1,11 @@
 # Native project assistants (GM3)
 
+OE1 adds a guided entry: interactive `toulmin open PROJECT` offers existing conversations,
+new agent/model and role selection, and reviewed project preferences. `agents.toml`
+changes are applied at open/refresh after confirmation. Promoting or replacing a primary
+uses a fresh conversation backed by an applied handoff; native history is retained.
+The explicit commands below remain available. See [project agent entry](project-agent-entry.md).
+
 Status: implemented after design/development authorization on 2026-11-25. This document
 defines the L3 addition; PROGRESS.md records the actual verification and limits.
 

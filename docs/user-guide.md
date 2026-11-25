@@ -219,6 +219,21 @@ record their URL and checksum in `runs/` instead.
 
 ## 7. Boundaries that do not change
 
+In a terminal, `toulmin open NAME` now shows the project's conversations. Choose a number
+to continue, `n` to add an agent/model with a primary/assistant role, or `e` to edit a
+configured entry. A second agent defaults to assistant. Requested model and native
+reported model are displayed separately; an empty model means the native CLI's default.
+The native CLI checks explicit model IDs; Toulmin does not provide an availability catalog.
+
+Preferences live in `projects/NAME/agents.toml`. Edit the file or use `e`, then return to
+`open` or interactive `toulmin aoe refresh NAME` to review/apply the selected entry.
+You may continue the existing conversation without applying a change. Configuration does
+not start/stop agents in the background. Provider/model/role changes create a fresh
+conversation; replacing a primary first needs a handoff applied through `decide` and
+explicit confirmation to archive the old conversation. Native chat history is retained,
+but continuity across providers comes from files and the handoff. See
+[project agent selection](project-agent-entry.md) for the TOML format and recovery limits.
+
 For optional Gemini independent reviews, see [Gemini review setup](gemini-review.md).
 Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
 `toulmin open --agent antigravity`; see [native setup and recovery](gemini-native.md).

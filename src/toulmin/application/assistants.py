@@ -425,7 +425,12 @@ class AoEAssistant(AoEWorkspace):
         fallback_agent: str = "codex",
         codex_sandbox: str | None = None,
         choose_codex_sandbox: Callable[[ResolvedSource, bool], str] | None = None,
+        model: str | None = None,
+        check_choice: Callable[[Binding | None], None] | None = None,
     ) -> WorkspaceView:
+        from toulmin.application.native_models import validate_model
+
+        validate_model(model)
         if agent is not None and agent not in NATIVE_AGENTS or fallback_agent not in NATIVE_AGENTS:
             raise FormatError("Unsupported native assistant agent")
         if codex_sandbox is not None:
@@ -433,7 +438,13 @@ class AoEAssistant(AoEWorkspace):
         with self._lock():
             self._state()  # invalid research must not leave a partial launch
             self._prepare()
-        return super().open(agent, new_session=new_session, fallback_agent=fallback_agent)
+        return super().open(
+            agent,
+            new_session=new_session,
+            fallback_agent=fallback_agent,
+            model=model,
+            check_choice=check_choice,
+        )
 
     def bind(
         self, session_id: str | None = None, *, replace_existing: bool = False

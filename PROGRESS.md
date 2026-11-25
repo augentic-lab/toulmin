@@ -1,5 +1,40 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE1 unified project agent entry
+
+- Researcher requested an interactive open for agent/model, primary/assistant roles,
+  primary replacement and editable per-project state. They confirmed config changes are
+  applied through open/refresh confirmation, not a background watcher. The implemented L3
+  contract is docs/project-agent-entry.md; README and docs/user-guide.md explain usage.
+- Interactive project open shows configured preferences alongside actual sessions, model
+  reports and activity. A number continues, n adds agent/model/role, e edits configuration.
+  New agents default to assistants when a primary exists. agents.toml is portable intent;
+  writes are reviewed, digest-checked and atomic, with old bytes retained locally. Explicit
+  flags, --agy, workspace entry and non-TTY calls retain direct behavior. Interactive
+  project refresh can review the same configuration without attaching.
+- Optional --model goes to native CLI arguments, not AoE's ACP-only model field. Local
+  launch records pin requested model and creation identity; actual model remains reported
+  native evidence. Reuse never silently changes an explicit requested model. Primary
+  provider/model/role replacement needs an applied handoff and confirmation; all affected
+  sessions are checked before archive, archive state is awaited, and launch rechecks the
+  chosen config/binding. Promotion/demotion creates fresh conversations in the correct cwd.
+  History and contexts remain available; partial archive/launch failures stay recoverable.
+- Verified: all 2,655 collected cases passed (2,650 in eight sandbox shards plus five
+  existing private-tmux integration cases outside the sandbox, 4.38 s). Includes 46 new
+  OE1 cases; 119 focused entry/journal/recovery cases also passed. The first sweep exposed
+  early optional-config validation preempting unfinished-intake diagnostics; absent config
+  now leaves legacy research checks in control. Updated discovery fixtures use real project
+  templates; scope-only tests stub the menu boundary and OE1 tests exercise the real menu.
+  Locked offline dev+tui sync, Ruff lint/format (317 files), mypy (144 source files), help,
+  whitespace checks, offline wheel and extracted-package import/help checks passed. The
+  current PATH command exposes --model and --agy. No actual provider or real project ran;
+  technical verification is not researcher usability acceptance.
+- Evidence: ~/notes/toulmin/oe1-project-agent-entry-2026-11-25/. No L1/L2, research ruling,
+  gate, Chief, native-permission or shell-profile change. Native model availability remains
+  CLI-owned; cross-provider chat is not migrated. Session:
+  01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers; no push requested.
+  Next: run toulmin open from the selected project and choose, add or edit a conversation.
+
 ## 2026-11-25 — GM3-A1 built-in agy assistant shortcut
 
 - Authorization: the researcher rejected a temporary shell function and requested a

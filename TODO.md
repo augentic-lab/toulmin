@@ -38,6 +38,14 @@ remains separate.
   Preserve primary sessions and the explicit GM3 commands; no shell-profile changes.
   Implemented; 110 affected cases and all 2,609 regression cases passed. Current PATH
   command and built-wheel help expose the shortcut; no live model sessions were needed.
+- [x] OE1 (requested 2026-11-25) — Unified project open agent/model and role selection;
+  project agents.toml intent reviewed on open/refresh (researcher chose explicit application,
+  no background watcher), observed state display, native model launch and handoff-backed
+  primary replacement. Preserve direct flags, no-TTY behavior and old bindings.
+  Contract: docs/project-agent-entry.md. Verify on temporary fixtures only.
+  Implemented; 46 new cases and all 2,655 regression cases passed. Native model ID or
+  default selection, reviewed primary/helper changes and old direct entry are covered.
+  Real-model and researcher usability trials were not run; no background watcher.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.
