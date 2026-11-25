@@ -245,7 +245,10 @@ def test_workspace_permission_is_explicit_saved_in_existing_mechanism_and_scope_
     assert "--codex-sandbox" in missing.output and not native.created
     assert not (wo.root / "tools/native.local.toml").exists()
     invoke(*options, "--codex-sandbox", "workspace-write")
-    assert native.created[-1][4] == {"codex_sandbox": "workspace-write"}
+    assert native.created[-1][4] == {
+        "codex_sandbox": "workspace-write",
+        "group": f"research/{wo.root.name}",
+    }
     policy = wo.root / "tools/native.local.toml"
     assert policy.exists() and "workspace-write" in policy.read_text()
     saved = policy.read_bytes()
@@ -263,7 +266,10 @@ def test_workspace_permission_is_explicit_saved_in_existing_mechanism_and_scope_
     invoke(*child_options, code=1)
     assert len(native.created) == 1 and policy.read_bytes() == saved
     invoke(*options, "--new-session")
-    assert native.created[-1][4] == {"codex_sandbox": "workspace-write"}
+    assert native.created[-1][4] == {
+        "codex_sandbox": "workspace-write",
+        "group": f"research/{wo.root.name}",
+    }
     assert policy.read_bytes() == saved and len(native.created) == 2
 
 

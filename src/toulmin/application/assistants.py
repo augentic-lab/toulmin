@@ -420,7 +420,7 @@ class AoEAssistant(AoEWorkspace):
     def _prepare_open(self) -> None:
         self._prepare()
 
-    def _creation_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
+    def _primary_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
         primary = AoEWorkspace(self.root, self.project)._read()
         if primary is None or primary.profile != profile or primary.session_id is None:
             return None
@@ -433,10 +433,14 @@ class AoEAssistant(AoEWorkspace):
             None,
         )
 
+    def _creation_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
+        group = self._primary_group(profile, sessions)
+        return group if group is not None else super()._creation_group(profile, sessions)
+
     def _align_session(self, client: AoEClient, session: AoESession) -> AoESession:
         if session.group is None:
             return session  # Legacy CLI/fake clients without group metadata retain compatibility.
-        group = self._creation_group(client.profile, client.list_sessions())
+        group = self._primary_group(client.profile, client.list_sessions())
         if group is None or session.group == group:
             return session
         return self._observed(client.move_group(session.id, group), client.profile)

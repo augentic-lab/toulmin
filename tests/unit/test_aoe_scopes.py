@@ -56,7 +56,7 @@ class FakeAoE(AoEClient):
         self.sessions[session_id] = session
         return session
 
-    def create(self, root, project, agent, *, title=None):
+    def create(self, root, project, agent, *, title=None, group=None):
         # Real AoE refuses a title and path already used, even by an archived session (WI8 W3).
         if any(s.path == root and s.title == (title or "") for s in self.sessions.values()):
             raise AoEError("Session already exists with same title and path")

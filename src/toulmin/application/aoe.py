@@ -106,6 +106,7 @@ V4_FIELDS = (*V3_FIELDS, "catalog_sha256", "definition_sha256")
 class _CodexLaunchOptions(TypedDict, total=False):
     codex_sandbox: str
     model: str
+    group: str
 
 
 class _ModelLaunchOptions(TypedDict, total=False):
@@ -1287,7 +1288,10 @@ class AoEWorkspace:
         """Prepare role-local files after current research is validated under the lock."""
 
     def _creation_group(self, profile: str, sessions: tuple[AoESession, ...]) -> str | None:
-        return None
+        # The records root identifies the workspace; the native cwd may be a linked
+        # checkout or an assistant's drafts directory in another repository.
+        group = f"research/{self.root.name}"
+        return group if self.project is None else f"{group}/{self.project}"
 
     def _align_session(self, client: AoEClient, session: AoESession) -> AoESession:
         return session
@@ -1403,6 +1407,8 @@ class AoEWorkspace:
                         )
                         if model is not None:
                             options["model"] = model
+                        if group is not None:
+                            options["group"] = group
                         session = client.create(
                             Path(binding.cwd) if binding.cwd else self.root,
                             self.project,

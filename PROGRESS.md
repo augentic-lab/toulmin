@@ -1,5 +1,40 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE-M1 workspace and project Manual groups
+
+- The researcher selected existing AoE Manual grouping instead of an upstream change,
+  then authorized the recommended partitioning. New workspace/project sessions default
+  to research/WORKSPACE[/PROJECT] using the records-root directory name, independent of
+  linked native cwd. Existing primary groups stay user-owned; assistants inherit their
+  same-profile primary's group, and orphan assistant reuse preserves custom placement.
+- Applied the reviewed metadata plan through public AoE commands: nine original bound
+  live conversations across three registered workspaces/two profiles, plus a Gemini
+  assistant created for analysis-methods after the initial enumeration. All ten moves
+  were read back with unchanged session identity/command and binding hashes. Removed
+  five old project headers only after confirming no stored sessions remained. All other
+  memberships, including fifteen ungrouped main-profile conversations, remain unchanged.
+- Live verification exposed daemon projection latency after group move. The adapter
+  now polls read-only for up to five seconds without replaying the mutation. Added five
+  cases for workspace/project defaults, linked-code cwd, custom-primary reuse and stale
+  projection recovery. Updated fake-client signatures and explicit permission-option
+  expectations; synchronized packaged workspace documentation and retained prior digests.
+- Verification: all 2,704 collected cases passed in the final sweep (2,698 in eight
+  sandbox shards and six private tmux/namespace cases outside the sandbox). Earlier
+  affected sweeps passed 240 and 149 cases. Locked offline dev+tui sync, Ruff lint/format
+  (319 files), mypy (144 source files), installed/source help and diff checks passed.
+  The first sweep exposed an old argument expectation and a sandbox-denied tmux case;
+  their corrections/rechecks and the complete final sweep passed. No live model was
+  launched or messaged by this work.
+- Migration evidence: ~/notes/toulmin/oe-m1-manual-groups-2026-11-25/. It includes original
+  and supplemental plans, per-session receipts and before/after group mappings. An initial
+  final verifier mixed list/show field sets; same-interface observation resolved that
+  false mismatch without repeating moves. A stale immediate read after the supplemental
+  move likewise resolved by observation. Formal research files and native paths were not
+  edited by this operation. TUI visual acceptance remains the researcher's; no AoE source change or push.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers.
+  Next: researcher inspects the organized Manual view; unrelated ungrouped sessions
+  can be classified separately on request.
+
 ## 2026-11-25 — OE3-P1 R2 AoE-native proposal framing
 
 - The researcher reviewed R1 and requested that the feature proposal start from AoE's

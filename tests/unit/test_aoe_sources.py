@@ -38,10 +38,12 @@ class SourceAoE(AoEClient):
     def current(self):
         return next(iter(self.sessions.values()))
 
-    def create(self, root, project, agent, *, title=None, add_directory=None):
+    def create(self, root, project, agent, *, title=None, add_directory=None, group=None):
         self.created.append((root, project, agent, add_directory))
         sid = f"{len(self.created):016x}"
-        session = AoESession(sid, root, agent, "live", "idle", "native-" + sid, title or "")
+        session = AoESession(
+            sid, root, agent, "live", "idle", "native-" + sid, title or "", group=group
+        )
         self.sessions[sid] = session
         return session
 

@@ -67,8 +67,8 @@ remains separate.
   projection, public-host capability, metadata-only adoption/recovery and scope boundaries.
   Design: ~/notes/toulmin/project-session-association-design.md. D1-D6 are proposed, not
   accepted; no feature, migration or acceptance walkthrough was run.
-- [ ] OE3 review — Researcher ruling on D1-D6. Recommended: accept the explicit family
-  design and proceed first to OE4 contract freezing. Manual remains only an OE2 fallback.
+- [ ] OE3 review (deferred 2026-11-25) — D1-D6 remain unadopted. The researcher selected
+  Manual grouping for the current need; revisit only after an unmet need is demonstrated.
 - [x] OE3-P1 (requested 2026-11-25) — Draft a brief upstream feature proposal for keeping
   explicitly associated native sessions together across working directories. English
   draft: ~/notes/toulmin/aoe-session-association-proposal.md; separate review notes record
@@ -77,9 +77,17 @@ remains separate.
   R2 incorporates researcher feedback: AoE-native parallel-work and navigation needs,
   independent of third-party tools or primary/assistant roles; R1 archived locally.
   Researcher review of the draft and OE3 D1-D6 remains pending.
-- [ ] OE4-OE7 (candidates, not authorized) — Freeze the AoE association contract; implement
+- [ ] OE4-OE7 (deferred candidates, not authorized) — Freeze the AoE association contract; implement
   shared host/UI support; integrate reviewed Toulmin reconciliation; verify views/adoption.
   Each slice requires subsequent authorization; no global view or native directory migration.
+- [x] OE-M1 (authorized 2026-11-25) — Use existing AoE Manual groups with defaults
+  research/WORKSPACE[/PROJECT] from the records root, preserving custom primary groups
+  and assistant inheritance. Verify creation/reuse on temporary fixtures; organize exact
+  existing live bound research sessions by public metadata-only group operations with
+  identity checks and recovery evidence. Leave unrelated ungrouped sessions unchanged.
+  Implemented; all 2,704 cases passed. Ten live bound conversations were moved by public
+  metadata commands, with stable identities/bindings; five empty old project headers were
+  removed. Other memberships retained. Researcher TUI visual acceptance remains pending.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

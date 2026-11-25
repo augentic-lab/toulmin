@@ -43,12 +43,21 @@ replaces only the selected archived assistant. Preferences and native setup/trus
 permission choices behave as for the primary. `--codex-sandbox` grants for primary
 source sessions do not apply to assistants.
 
+New workspace conversations default to AoE group `research/WORKSPACE`, and project
+conversations to `research/WORKSPACE/PROJECT`. `WORKSPACE` is the records root's directory
+name, independent of the native code/drafts cwd. These are presentation labels; two roots
+with the same directory name can use custom groups to distinguish themselves. Existing
+primaries keep their current group when reopened; regrouping them is a separate metadata
+operation through AoE's public group command.
+
 OE2 creates assistants in the bound primary's current AoE group, including custom groups
 or the ungrouped bucket, when both bindings use the same profile. An explicit assistant
 open also aligns an existing assistant's group using AoE's public metadata command.
 This preserves session ID, native conversation, cwd, context receipts and history; status
-and the selection menu never regroup sessions. A missing primary or old CLI without
-group metadata retains the existing/default placement.
+and the selection menu never regroup sessions. New assistants without a same-profile
+primary group use the workspace/project default; reopening an existing assistant without
+that primary preserves its current placement. Old CLIs without group metadata retain
+compatibility.
 
 AoE's repository-based views group by native repository, so independent assistant and
 code directories can appear apart even when their explicit group matches. Use the TUI's
@@ -57,10 +66,10 @@ code directories can appear apart even when their explicit group matches. Use th
 mode does not require moving directories or rebuilding conversations. Open prints the
 observed group and this hint for assistants. Native permission boundaries remain the same.
 
-This is an OE2 compatibility aid: the grouping axis is a whole-view choice, and shared
-manual groups do not establish logical project membership in repository/organisation
-views. The proposed OE3 association design is pending review (see TODO.md); it is not
-implemented and does not authorize migration or changing native working directories.
+The researcher selected Manual grouping for the current workflow and deferred the OE3
+upstream association proposal. Manual is a whole-view choice. Repository/organisation
+views retain their existing placement rules; a later unmet need can reopen that proposal.
+Group assignment alone does not grant access, share context or change native directories.
 
 Assistants discuss, question and draft. The primary integrates their work and presents
 proposals; the researcher still decides formal objects, stages, Briefs and handoffs.

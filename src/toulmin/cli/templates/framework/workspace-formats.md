@@ -1029,8 +1029,12 @@ or reinterpreted as workspace bindings. Only an explicit `bind --replace` or `op
 --new-session` within the same scope writes version 2. "Every new binding" means every new
 binding on a workspace root: a root without WORKSPACE.md (legacy) has no workspace scope and
 keeps writing exactly the AOE3 version 1 form, titles and contexts. New native sessions are
-created at the root in AoE group `research` (workspace) or `research/NAME` (project); a bound
-existing session keeps its own title. Missing workspace binding means no
+created with default AoE group `research/WORKSPACE` (workspace) or
+`research/WORKSPACE/NAME` (project), where `WORKSPACE` is the records root's directory
+name, including when native execution uses a linked source checkout. This L3 presentation
+default replaces the earlier flat `research` / `research/NAME` convention. A bound existing
+session keeps its own title and group; any migration uses explicit AoE metadata operations.
+No binding/object format or native execution directory changes. Missing workspace binding means no
 workspace session yet. One `(profile, session_id)` may appear in at most one binding of the
 workbench, across both versions and all scopes (F08); all bindings share the existing writer lock.
 

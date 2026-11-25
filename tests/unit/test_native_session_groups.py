@@ -5,7 +5,9 @@ from dataclasses import replace
 import pytest
 
 from tests.cli.test_agent_entry import configured as configured
+from tests.unit.test_aoe_sources import setup as setup
 from tests.unit.test_assistants import environment as environment
+from toulmin.adapters import aoe as aoe_adapter
 from toulmin.adapters.aoe import AoEClient, AoEError, AoESession, _session
 from toulmin.application.aoe import AoEWorkspace
 from toulmin.application.assistants import AoEAssistant
@@ -35,6 +37,35 @@ def grouped(configured, monkeypatch):
     return root, client
 
 
+@pytest.mark.parametrize("project", [None, "demo"])
+def test_new_primary_uses_records_workspace_group(grouped, project):
+    root, client = grouped
+    view = AoEWorkspace(root, project, client).open("codex")
+    expected = f"research/{root.name}" + (f"/{project}" if project else "")
+    assert view.session.group == expected
+    assert client.groups == [expected] and not client.moves
+
+
+def test_linked_code_cwd_does_not_supply_workspace_group_name(setup):
+    root, source, client = setup
+    view = AoEWorkspace(root, "demo", client).open("codex")
+    assert view.session.path == source and source.name != root.name
+    assert view.session.group == f"research/{root.name}/demo"
+
+
+def test_existing_primary_custom_group_is_preserved(grouped):
+    root, client = grouped
+    service = AoEWorkspace(root, "demo", client)
+    first = service.open("codex")
+    client.sessions[first.session.id] = replace(first.session, group="my-custom-group")
+    service.acknowledge(first.binding.token)
+    binding = service.binding_path.read_bytes()
+    reopened = service.open(defer_startup=True)
+    assert reopened.session.group == "my-custom-group"
+    assert reopened.session.id == first.session.id
+    assert service.binding_path.read_bytes() == binding and not client.moves
+
+
 @pytest.mark.parametrize("group", ["workspace/demo", "Research team / project", ""])
 def test_new_helper_inherits_primary_group_and_retains_separate_cwd(grouped, group):
     root, client = grouped
@@ -43,7 +74,7 @@ def test_new_helper_inherits_primary_group_and_retains_separate_cwd(grouped, gro
     client.sessions[main.session.id] = replace(main.session, group=group)
     original = primary.binding_path.read_bytes()
     helper = AoEAssistant(root, "demo", "gemini", client).open("antigravity")
-    assert helper.session.group == group and client.groups == [None, group]
+    assert helper.session.group == group and client.groups == [f"research/{root.name}/demo", group]
     assert helper.session.path != main.session.path
     assert primary.binding_path.read_bytes() == original
     assert not client.moves and not client.archived
@@ -72,6 +103,7 @@ def test_helper_without_a_primary_keeps_current_group(grouped):
     root, client = grouped
     helper = AoEAssistant(root, "demo", "gemini", client)
     first = helper.open("antigravity")
+    assert first.session.group == f"research/{root.name}/demo"
     client.sessions[first.session.id] = replace(first.session, group="own-discussion")
     assert helper.open(defer_startup=True).session.group == "own-discussion"
     assert not client.moves
@@ -83,8 +115,8 @@ def test_group_observation_is_read_only_and_does_not_move_a_helper(grouped):
     helper = AoEAssistant(root, "demo", "gemini", client)
     helper.open("antigravity")
     client.sessions[primary.session.id] = replace(primary.session, group="elsewhere")
-    assert helper.session_status().session.group == "research/demo"
-    assert helper.status().session.group == "research/demo"
+    assert helper.session_status().session.group == f"research/{root.name}/demo"
+    assert helper.status().session.group == f"research/{root.name}/demo"
     assert not client.moves
 
 
@@ -94,8 +126,8 @@ def test_group_from_another_profile_is_not_applied(grouped):
     main = primary.open("codex")
     primary._save(replace(main.binding, profile="other-profile"))
     helper = AoEAssistant(root, "demo", "gemini", client).open("antigravity")
-    assert helper.session.group == "research/demo"
-    assert client.groups[-1] is None and not client.moves
+    assert helper.session.group == f"research/{root.name}/demo"
+    assert client.groups[-1] == f"research/{root.name}/demo" and not client.moves
 
 
 @pytest.mark.parametrize("group", [None, "", "research/project", "Team / project"])
@@ -130,8 +162,29 @@ def test_move_group_uses_public_metadata_command_and_verifies_result(tmp_path, m
     monkeypatch.setattr(client, "show", lambda value: row)
     assert client.move_group(sid, "workspace/project") == row
     assert calls == [("group", "move", sid, "workspace/project")]
+    clock = [0.0]
+    monkeypatch.setattr(aoe_adapter.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        aoe_adapter.time, "sleep", lambda delay: clock.__setitem__(0, clock[0] + delay)
+    )
     with pytest.raises(AoEError, match="not confirmed"):
         client.move_group(sid, "other")
+
+
+def test_group_move_waits_for_daemon_projection_without_repeating_move(tmp_path, monkeypatch):
+    client = object.__new__(AoEClient)
+    client.profile = "fixture"
+    sid = "a" * 16
+    old = AoESession(sid, tmp_path, "codex", "live", group="old")
+    new = replace(old, group="new")
+    rows = iter([old, old, new])
+    calls, sleeps = [], []
+    monkeypatch.setattr(client, "_run", lambda *args: calls.append(args))
+    monkeypatch.setattr(client, "show", lambda value: next(rows))
+    monkeypatch.setattr(aoe_adapter.time, "sleep", sleeps.append)
+    assert client.move_group(sid, "new") == new
+    assert calls == [("group", "move", sid, "new")]
+    assert sleeps == [0.2, 0.2]
 
 
 @pytest.mark.parametrize("group", ["workspace/topic", ""])

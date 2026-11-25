@@ -580,7 +580,7 @@ class FakeAoE(AoEClient):
     def current(self):
         return next(iter(self.sessions.values()))
 
-    def create(self, root, project, agent, *, title=None):
+    def create(self, root, project, agent, *, title=None, group=None):
         if self.fail:
             raise AoEError("launch failed")
         self.created.append((project, title))

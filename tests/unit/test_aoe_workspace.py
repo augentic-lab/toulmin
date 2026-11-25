@@ -44,7 +44,7 @@ class FakeAoE(AoEClient):
         self.sessions[session_id] = session
         return session
 
-    def create(self, root, project, agent):
+    def create(self, root, project, agent, *, group=None):
         self.created += 1
         session = self.add_session(project, f"{self.created:016x}")
         self.sessions[session.id] = replace(session, tool=agent)

@@ -49,7 +49,7 @@ class FakeAoE(AoEClient):
     def current(self):
         return next(iter(self.sessions.values()))
 
-    def create(self, root, project, agent, *, title=None):
+    def create(self, root, project, agent, *, title=None, group=None):
         self.created.append(project)
         session_id = f"{len(self.created):016x}"
         self.sessions[session_id] = AoESession(

@@ -356,10 +356,16 @@ class AoEClient:
     def move_group(self, session_id: str, group: str) -> AoESession:
         """Change only public placement metadata, retaining the running conversation."""
         self._run("group", "move", _validate_id(session_id), _validate_group(group))
-        session = self.show(session_id)
-        if session.group != group:
-            raise AoEError("Group change is not confirmed; inspect AoE before retrying")
-        return session
+        # The CLI writes storage before the daemon's read projection reloads it.
+        # Observe the committed result without repeating the metadata mutation.
+        deadline = time.monotonic() + 5.0
+        while True:
+            session = self.show(session_id)
+            if session.group == group:
+                return session
+            if time.monotonic() >= deadline:
+                raise AoEError("Group change is not confirmed; inspect AoE before retrying")
+            time.sleep(0.2)
 
     def remove(self, session_id: str) -> None:
         """Move one session to AoE's trash (restorable there); never ``--purge``."""

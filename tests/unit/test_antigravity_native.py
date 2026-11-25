@@ -330,12 +330,22 @@ class NativeAoE(AoEClient):
     def current(self):
         return next(iter(self.sessions.values()))
 
-    def create(self, root, project, agent, *, title=None, add_directory=None, native_launcher=None):
+    def create(
+        self,
+        root,
+        project,
+        agent,
+        *,
+        title=None,
+        add_directory=None,
+        native_launcher=None,
+        group=None,
+    ):
         self.created.append((root, project, agent, add_directory))
         sid = f"{len(self.created):016x}"
         command = str(native_launcher)
         self.sessions[sid] = AoESession(
-            sid, root, agent, "live", "idle", None, title or "", command
+            sid, root, agent, "live", "idle", None, title or "", command, group=group
         )
         runtime(native_launcher.parent)
         publish(native_launcher.parent)

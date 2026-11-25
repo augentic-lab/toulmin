@@ -33,7 +33,9 @@ class DisposableAoE(AoEClient):
     def show(self, sid):
         return self.sessions[sid]
 
-    def create(self, cwd, project, agent, *, title=None, add_directory=None, codex_sandbox=None):
+    def create(
+        self, cwd, project, agent, *, title=None, add_directory=None, codex_sandbox=None, group=None
+    ):
         sid = f"{len(self.created) + 1:016x}"
         session = AoESession(sid, cwd, agent, "live", "idle", "fake-" + sid, title or "")
         self.sessions[sid] = session

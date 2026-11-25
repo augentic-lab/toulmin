@@ -33,7 +33,17 @@ from toulmin.protocols.handoff import apply_handoff, draft_handoff
 
 
 class Collaborators(NativeAoE):
-    def create(self, root, project, agent, *, title=None, add_directory=None, native_launcher=None):
+    def create(
+        self,
+        root,
+        project,
+        agent,
+        *,
+        title=None,
+        add_directory=None,
+        native_launcher=None,
+        group=None,
+    ):
         if agent == "antigravity":
             return super().create(
                 root,
@@ -42,6 +52,7 @@ class Collaborators(NativeAoE):
                 title=title,
                 add_directory=add_directory,
                 native_launcher=native_launcher,
+                group=group,
             )
         self.created.append((root, project, agent, add_directory))
         sid = f"{len(self.created):016x}"
@@ -53,6 +64,7 @@ class Collaborators(NativeAoE):
             "idle",
             "native-" + sid,
             title or "",
+            group=group,
         )
         return self.sessions[sid]
 
