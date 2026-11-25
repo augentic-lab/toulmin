@@ -46,6 +46,13 @@ remains separate.
   Implemented; 46 new cases and all 2,655 regression cases passed. Native model ID or
   default selection, reviewed primary/helper changes and old direct entry are covered.
   Real-model and researcher usability trials were not run; no background watcher.
+- [x] OE1-F1 (reported 2026-11-25) — Allow ordinary non-Markdown run artifacts/pointers
+  without treating them as formal objects or resident context. Preserve strict malformed
+  Markdown, other object-directory, symlink and special-file validation; verify new/saved
+  assistant startup and read-only inspection of the reported workspace. No project edits.
+  Implemented; 13 new cases and all 2,668 regression cases passed. The reported project's
+  inspection/state errors are cleared, with 23 relevant files unchanged. No live model
+  or native session change; researcher retries by selecting the saved gemini entry.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

@@ -209,6 +209,8 @@ def research_state(
                             continue
                         if directory == "runs" and path.is_dir():
                             continue
+                        if directory == "runs" and path.suffix != ".md" and path.is_file():
+                            continue  # Raw pointers/logs do not refresh formal resident context.
                         remember(repository, relative)
                     except (OSError, ValueError) as error:
                         errors.append(str(error))

@@ -1,5 +1,36 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE1-F1 raw run artifacts blocking native entry
+
+- The researcher reported assistant startup failing on current-*.txt under project runs/.
+  Read-only inspection of benchmark-evaluation confirmed 21 errors, all from raw text
+  pointers being treated as formal objects; no other inspection errors. agents.toml
+  already retains main and gemini, so recovery must select the saved assistant.
+- Seven synthetic cases reproduced the failure before changes. Fix shared L1 inspection
+  and L2 fingerprint discovery, not provider-specific validation: regular non-Markdown
+  files under runs/ stay opaque; malformed Markdown/formal data and unsafe paths still
+  fail. L2 now excludes these raw artifacts from resident-context freshness just as it
+  excludes nested raw outputs. docs/formats.md records the additive compatibility rule,
+  unchanged formal-object fields/output rules, no data migration and old-client limits;
+  the packaged contract and released digests are synchronized. Existing digests remain.
+- Verified all 2,668 collected cases passed (2,663 in eight sandbox shards and five existing
+  private-tmux integrations outside the sandbox, 4.28 s). Thirteen new cases cover initial
+  and saved-config agy helper entry with current-*.txt, raw formats/binary bytes remaining
+  opaque without IDs or context churn, preserved primary/files, malformed Run/Markdown and
+  other formal directories, symlinks and FIFOs. The focused sweep had 181 passing cases
+  and one setup conflict while the packaged contract was still being edited; its isolated
+  rerun and the complete stable-source regression passed. No unrelated product fix.
+- Read-only reinspection of the reported project now has zero inspection/state errors.
+  SHA-256 and mtimes of 21 pointers, agents.toml and the primary binding were unchanged.
+  No workspace bytes or sessions were modified; no real model was invoked. Locked offline
+  dev+tui sync, Ruff lint/format (317 files), mypy (144 source files), help, diff checks and
+  offline wheel passed. The extracted wheel also initialized a temporary project and
+  validated a flat pointer without loading checkout code or changing the pointer.
+- Evidence: ~/notes/toulmin/oe1-f1-raw-run-artifacts-2026-11-25/. Session:
+  01a20950-1d54-73d3-b09c-7f82a78ad1c5. Technical verification, not live provider acceptance.
+  No blockers; no push requested. Next: researcher reruns open and selects saved gemini
+  (currently row 2) rather than adding the same configured agent again.
+
 ## 2026-11-25 — OE1 unified project agent entry
 
 - Researcher requested an interactive open for agent/model, primary/assistant roles,

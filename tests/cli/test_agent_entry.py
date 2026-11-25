@@ -107,6 +107,33 @@ def test_new_agent_defaults_to_assistant_and_preserves_primary(configured):
     assert helper.session.path != view.session.path and fake.archived == []
 
 
+@pytest.mark.parametrize("saved", [False, True])
+def test_raw_run_pointers_do_not_block_new_or_saved_gemini_assistant(configured, saved):
+    root, fake = configured
+    primary, first = main(root, fake)
+    binding = primary.binding_path.read_bytes()
+    pointers = {}
+    for name in ("dma-diagnosis", "scalar-evaluation", "private-cell-plan"):
+        path = root / f"projects/demo/runs/current-{name}.txt"
+        pointers[path] = f"projects/demo/runs/20261125T100000Z-{name}/\n".encode()
+    for path, content in pointers.items():
+        path.write_bytes(content)
+    if saved:
+        save(
+            root,
+            AgentSpec("main", "codex", "primary"),
+            AgentSpec("gemini", "antigravity", "assistant"),
+        )
+    result = run(root, "2\ny\n" if saved else "n\nagy\n\n\n\ny\ny\ny\n")
+    assert result.exit_code == 0, result.output
+    helper = AoEAssistant(root, "demo", "gemini", fake).status()
+    assert helper.session.state == "live" and helper.session.tool == "antigravity"
+    assert helper.session.id != first.session.id
+    assert primary.binding_path.read_bytes() == binding and not fake.archived
+    assert all(path.read_bytes() == content for path, content in pointers.items())
+    assert len(fake.created) == 2
+
+
 @pytest.mark.parametrize("refresh", [False, True])
 def test_changed_config_can_continue_actual_session_without_application(configured, refresh):
     root, fake = configured

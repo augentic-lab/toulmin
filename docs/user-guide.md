@@ -234,6 +234,10 @@ explicit confirmation to archive the old conversation. Native chat history is re
 but continuity across providers comes from files and the handoff. See
 [project agent selection](project-agent-entry.md) for the TOML format and recovery limits.
 
+If preferences were saved but startup failed, select that configured agent on the next
+`open` rather than adding the same name again. Ordinary `runs/current-*.txt` pointers and
+other non-Markdown raw artifacts do not need conversion into formal Run objects.
+
 For optional Gemini independent reviews, see [Gemini review setup](gemini-review.md).
 Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
 `toulmin open --agent antigravity`; see [native setup and recovery](gemini-native.md).

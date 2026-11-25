@@ -5,6 +5,9 @@ from pathlib import Path
 import pytest
 
 from toulmin.core.codec import decode, encode
+from toulmin.core.identifiers import ObjectKind
+from toulmin.core.inspection import inspect_project
+from toulmin.core.repository import Repository
 from toulmin.protocols.handoff import apply_handoff, draft_handoff
 from toulmin.protocols.research_workspace import render_state, research_state
 from toulmin.protocols.review_intake import intake_review
@@ -144,6 +147,64 @@ def test_brief_changes_refresh_fingerprint_and_raw_archives_do_not(workbench):
     assert research_state(workbench, "demo").fingerprint == before.fingerprint
     (workbench / "projects/demo/brief.md").write_text("# Updated brief\n")
     assert research_state(workbench, "demo").fingerprint != before.fingerprint
+
+
+@pytest.mark.parametrize(
+    "name", ["current-dma.txt", "metrics.json", "trace.csv", "run.log", "raw.bin"]
+)
+def test_top_level_raw_run_files_are_opaque_and_do_not_become_context(populated, name):
+    before = research_state(populated, "demo")
+    repository = Repository(populated)
+    next_run = repository.next_id("demo", ObjectKind.RUN)
+    raw = populated / "projects/demo/runs" / name
+    raw.write_bytes(b"\xff\x00[[C-999]]\nUnconfirmed raw data.\n")
+    files = tree(populated)
+    inspected = inspect_project(repository, "demo")
+    after = research_state(populated, "demo")
+    assert not inspected.errors and not after.errors
+    assert after.objects == before.objects
+    assert after.context_files == before.context_files and after.draft_files == before.draft_files
+    assert after.fingerprint == before.fingerprint
+    assert repository.next_id("demo", ObjectKind.RUN) == next_run
+    assert tree(populated) == files
+    raw.write_bytes(b"Changed opaque data.\n")
+    assert research_state(populated, "demo").fingerprint == after.fingerprint
+
+
+@pytest.mark.parametrize(
+    "directory,name",
+    [
+        ("runs", "R-002.md"),
+        ("runs", "renamed.md"),
+        ("claims", "raw.txt"),
+    ],
+)
+def test_raw_run_allowance_never_hides_invalid_formal_objects(populated, directory, name):
+    raw = populated / "projects/demo" / directory / name
+    raw.write_text("broken formal object\n")
+    files = tree(populated)
+    state = research_state(populated, "demo")
+    assert state.errors and any(name in error for error in state.errors)
+    assert tree(populated) == files
+
+
+@pytest.mark.parametrize("kind", ["symlink", "fifo", "markdown-directory"])
+def test_raw_run_allowance_rejects_unsafe_or_mistyped_entries(populated, tmp_path, kind):
+    raw = populated / "projects/demo/runs/current.txt"
+    if kind == "symlink":
+        outside = tmp_path / "private.txt"
+        outside.write_text("SECRET-OUTSIDE\n")
+        raw.symlink_to(outside)
+    elif kind == "fifo":
+        import os
+
+        os.mkfifo(raw)
+    else:
+        raw = raw.with_suffix(".md")
+        raw.mkdir()
+    state = research_state(populated, "demo")
+    assert state.errors and any(raw.name in error for error in state.errors)
+    assert "SECRET-OUTSIDE" not in render_state(state)
 
 
 def test_review_pending_comes_from_validated_intake_not_arbitrary_drafts(populated):

@@ -32,6 +32,17 @@ The ID prefix and directory determine the object type; do not add a metadata `ki
 Archive Runs after the manual model session ends; never invent running/completed outcomes. Raw output goes in `runs/YYYYMMDDTHHMMSSZ-name/` (valid UTC timestamp, ASCII alphanumeric/underscore/hyphen name); Run metadata goes in `runs/R-001.md`.
 Drafts use only Run-local labels and receive object IDs upon confirmed intake into formal directories.
 
+Regular non-Markdown files directly under `runs/` (for example `current-*.txt`, JSON,
+CSV or log files) are opaque raw artifacts, not malformed Run objects. They are not
+parsed, allocated IDs, or automatically included in resident context/fingerprints.
+Keep full raw outputs in archive subdirectories as above. Top-level `.md` files remain
+strict formal objects, except the separately defined `notebook.md` working log. Symlinks
+and special files remain invalid, as do stray files in the other formal object directories.
+OE1-F1 compatibility: this additive discovery allowance changes no v1 object fields,
+references or Run output rules. Existing bytes are preserved; no data migration is needed.
+Older clients can still reject flat raw files; update the client rather than rewriting
+research materials. Formal-object validation is unchanged.
+
 ## Common fields and provenance
 
 Every object requires `schema_version`, `id`, `status`, `created`, `source` and `confirmed_by`.

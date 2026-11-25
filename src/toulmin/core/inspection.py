@@ -150,6 +150,8 @@ def inspect_project(repository: Repository, project: str) -> ProjectSnapshot:
                     continue  # The exact P0 working log is not a formal Run.
                 if path.is_dir() and kind == ObjectKind.RUN and path.suffix != ".md":
                     continue  # Raw outputs and drafts are deliberately opaque.
+                if kind == ObjectKind.RUN and path.suffix != ".md" and path.is_file():
+                    continue  # Flat pointers/logs are raw artifacts, never formal Run records.
                 if path.suffix != ".md" or not path.is_file():
                     raise ValueError(f"{path}: expected one Markdown object per file")
                 doc = repository.read(str(path.relative_to(repository.root)))
