@@ -221,10 +221,14 @@ class AoEAssistant(AoEWorkspace):
         client: AoEClient | None = None,
         *,
         default_profile: str | None = None,
+        required_agent: str | None = None,
     ) -> None:
         validate_name(name)
+        if required_agent is not None and required_agent not in NATIVE_AGENTS:
+            raise FormatError("Unsupported required assistant agent")
         super().__init__(root, project, client, default_profile=default_profile)
         self.name = name
+        self.required_agent = required_agent
         self.primary_binding = self.binding_relative
         self.binding_relative = f"projects/{project}/.aoe/assistants/{name}/binding.json"
         self.binding_path = self.repository.path(self.binding_relative)
@@ -338,6 +342,14 @@ class AoEAssistant(AoEWorkspace):
             raise FormatError(
                 "Assistant session is not live; restart it or replace after archiving"
             )
+
+    def _check_reused_policy(self, binding: Binding, requested: str | None) -> None:
+        if self.required_agent is not None and binding.agent != self.required_agent:
+            raise FormatError(
+                f"Assistant {self.name} already uses {binding.agent}; choose another --assistant "
+                "name or archive it before --new-session. The shortcut will not change its agent"
+            )
+        super()._check_reused_policy(binding, requested)
 
     def _decorate_state(
         self, state: ResearchState | WorkspaceState

@@ -52,6 +52,41 @@ Assistant = Annotated[
     str | None,
     typer.Option("--assistant", help="Named project assistant; omitted selects the primary."),
 ]
+Agy = Annotated[
+    bool,
+    typer.Option(
+        "--agy",
+        help="Open the project's agy assistant (default name: gemini) and attach. "
+        "--assistant selects another name; --no-attach prints state only.",
+    ),
+]
+
+
+def agy_options(
+    agy: bool,
+    agent: str | None,
+    assistant: str | None,
+    attach: bool | None,
+    *,
+    workspace: bool = False,
+    codex_sandbox: str | None = None,
+) -> tuple[str | None, str | None, bool | None]:
+    """Normalize the explicit shortcut before discovery, setup or session mutations."""
+    if not agy:
+        return agent, assistant, attach
+    if workspace:
+        raise typer.BadParameter("--agy needs a project, not --workspace", param_hint="--agy")
+    if agent not in (None, "antigravity"):
+        raise typer.BadParameter("--agy requires --agent antigravity", param_hint="--agent")
+    if codex_sandbox is not None:
+        raise typer.BadParameter("--codex-sandbox cannot be used with --agy", param_hint="--agy")
+    from toulmin.application.assistants import validate_name
+
+    try:
+        name = validate_name(assistant if assistant is not None else "gemini")
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--assistant") from error
+    return "antigravity", name, True if attach is None else attach
 
 
 def _select(project: str | None, workspace: bool) -> str | None:
@@ -251,6 +286,7 @@ def _execute(
     recovery_on_error: bool = False,
     card: bool = True,  # UX5: every project screen shows the card, not the agent's state card
     assistant: str | None = None,
+    required_agent: str | None = None,
 ) -> None:
     workspace = None
     try:
@@ -265,7 +301,12 @@ def _execute(
                 )
             client = AoEClient(profile) if profile is not None and not offline else None
             workspace = AoEAssistant(
-                root, project, assistant, client, default_profile=default_profile()
+                root,
+                project,
+                assistant,
+                client,
+                default_profile=default_profile(),
+                required_agent=required_agent,
             )
         view = action(workspace)
         if json_output:
@@ -405,8 +446,12 @@ def open_workspace(
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
+    agy: Agy = False,
 ) -> None:
     """Open or recover one research session, with checked context delivery."""
+    agent, assistant, attach = agy_options(
+        agy, agent, assistant, attach, workspace=workspace, codex_sandbox=codex_sandbox
+    )
     project = _select(project, workspace)
     open_scope(
         root,
@@ -417,6 +462,7 @@ def open_workspace(
         attach=attach,
         codex_sandbox=codex_sandbox,
         assistant=assistant,
+        agy=agy,
     )
 
 
@@ -430,8 +476,14 @@ def open_scope(
     attach: bool | None = None,
     codex_sandbox: str | None = None,
     assistant: str | None = None,
+    agy: bool = False,
 ) -> None:
     """Shared by ``aoe open`` and ``toulmin open``: flags first, then preferences."""
+    agent, assistant, attach = agy_options(
+        agy, agent, assistant, attach, codex_sandbox=codex_sandbox
+    )
+    if agy and project is None:
+        raise typer.BadParameter("--agy needs a project; pass PROJECT", param_hint="--agy")
     if agent is not None and agent not in AGENTS:
         raise typer.BadParameter("expected codex, claude or antigravity", param_hint="--agent")
     if codex_sandbox is not None:
@@ -469,6 +521,7 @@ def open_scope(
         attach=default_attach() if attach is None else attach,
         recovery_on_error=True,
         assistant=assistant,
+        required_agent="antigravity" if agy else None,
     )
 
 

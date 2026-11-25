@@ -13,7 +13,17 @@ from typing import Annotated
 
 import typer
 
-from toulmin.cli.aoe import Agent, Assistant, Attach, CodexSandbox, NewSession, Profile, open_scope
+from toulmin.cli.aoe import (
+    Agent,
+    Agy,
+    Assistant,
+    Attach,
+    CodexSandbox,
+    NewSession,
+    Profile,
+    agy_options,
+    open_scope,
+)
 from toulmin.cli.decide import inventory
 from toulmin.cli.initialize import initialize_workspace, workspace_setup
 from toulmin.cli.projects import choose, collect, show
@@ -225,6 +235,7 @@ def open_research(
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
+    agy: Agy = False,
     workspace: Annotated[
         bool,
         typer.Option(
@@ -240,6 +251,9 @@ def open_research(
     inferred from a child directory. Without a terminal, keep workspace scope. Preferences
     come from `toulmin config show`; `toulmin projects` lists the current workspace's children.
     """
+    agent, assistant, attach = agy_options(
+        agy, agent, assistant, attach, workspace=workspace, codex_sandbox=codex_sandbox
+    )
     if workspace and project is not None:
         raise typer.BadParameter("give PROJECT or --workspace, not both")
     if project is not None:
@@ -274,6 +288,10 @@ def open_research(
             root = chosen  # explicit from here on: no child is inferred from the cwd
             base, state = _classify(chosen)
     if state in {RootState.MISSING, RootState.EMPTY, RootState.INCOMPLETE}:
+        if agy:
+            raise _fail(
+                "--agy needs an existing project; open its workspace or pass --in WORKSPACE"
+            )
         if project is not None:
             raise _fail(f"{base}: no workspace yet; run `toulmin open` without a project first")
         _offer_init(base, state, here, explicit=root is not None)
@@ -292,6 +310,11 @@ def open_research(
                 project = choose(found)
         except (OSError, ValueError) as error:
             raise _fail(str(error)) from error
+    if agy and project is None:
+        raise typer.BadParameter(
+            "--agy needs a project; pass PROJECT or run inside projects/PROJECT/",
+            param_hint="--agy",
+        )
     if state is RootState.LEGACY and project is None:
         typer.echo(
             f"{base} is an existing workbench without workspace state. Open a project with "
@@ -313,7 +336,19 @@ def open_research(
             )
     note(base)
     _pending(base)
-    if assistant is not None:
+    if agy:
+        open_scope(
+            base,
+            project,
+            profile,
+            agent,
+            new_session=new_session,
+            attach=attach,
+            codex_sandbox=codex_sandbox,
+            assistant=assistant,
+            agy=True,
+        )
+    elif assistant is not None:
         open_scope(
             base,
             project,

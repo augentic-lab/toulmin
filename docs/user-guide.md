@@ -225,6 +225,9 @@ Gemini uses Antigravity CLI (`agy`). For native workspace/project sessions, use
 
 To keep the project's primary and discuss with another model in parallel, run
 `toulmin open NAME --assistant second-look --agent antigravity` (or `codex`/`claude`).
+For agy, `toulmin open NAME --agy` creates/reuses the `gemini` assistant and attaches;
+inside `projects/NAME/`, just `toulmin open --agy`. Add `--assistant LABEL` for another
+name or `--no-attach` to stay in the current terminal. This does not replace the primary.
 The same assistant name resumes its own conversation. `toulmin aoe assistants NAME`
 lists the primary and assistants. Assistants keep separate drafts and explicitly share
 unconfirmed notes; refresh the primary to read them. See [assistant workflow](native-assistants.md).

@@ -25,6 +25,7 @@ from toulmin.application.workspace_remove import _bindings, _sessions
 from toulmin.cli import aoe as cli
 from toulmin.cli.app import app
 from toulmin.cli.initialize import initialize_workspace
+from toulmin.cli.settings import config_path
 from toulmin.core.atomic import digest
 from toulmin.core.codec import decode, encode
 from toulmin.core.documents import Document, FormatError
@@ -563,3 +564,107 @@ def test_latest_shared_note_compares_actual_times_across_offsets(environment):
     files = AoEWorkspace(root, "demo", fake).status(check_session=False).research.context_files
     assert renamed[1].relative_to(root).as_posix() in files
     assert renamed[0].relative_to(root).as_posix() not in files
+
+
+def test_agy_shortcut_infers_project_attaches_and_reuses_without_touching_primary(
+    environment, monkeypatch
+):
+    root, fake = environment
+    main = AoEWorkspace(root, "demo", fake)
+    ready(main)
+    original = main.binding_path.read_bytes()
+    attached = []
+    monkeypatch.setattr(fake, "attach", lambda sid: attached.append(sid) or 0)
+    monkeypatch.chdir(root / "projects/demo")
+    runner = CliRunner()
+    for _ in range(2):
+        result = runner.invoke(app, ["open", "--agy"])
+        assert result.exit_code == 0, result.output
+    helper = AoEAssistant(root, "demo", "gemini", fake).status()
+    assert helper.binding.agent == "antigravity"
+    assert attached == [helper.binding.session_id] * 2
+    assert len(fake.created) == 2 and len(fake.sent) == 2
+    assert main.binding_path.read_bytes() == original
+
+
+@pytest.mark.parametrize("prefix", [["open"], ["aoe", "open"]])
+def test_agy_custom_name_and_no_attach_override_user_defaults(environment, monkeypatch, prefix):
+    root, fake = environment
+    path = config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('[aoe]\nagent = "claude"\nattach = true\n')
+    monkeypatch.setattr(fake, "attach", lambda sid: pytest.fail("--no-attach was ignored"))
+    result = CliRunner().invoke(
+        app,
+        [
+            *prefix,
+            "demo",
+            "--root",
+            str(root),
+            "--agy",
+            "--assistant",
+            "second-look",
+            "--agent",
+            "antigravity",
+            "--no-attach",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    binding = AoEAssistant(root, "demo", "second-look", fake).status().binding
+    assert binding.agent == "antigravity" and len(fake.created) == 1
+    assert not (root / "projects/demo/.aoe/binding.json").exists()
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--workspace"],
+        ["--agent", "codex"],
+        ["--codex-sandbox", "workspace-write"],
+        ["--assistant", "../escape"],
+        ["--assistant", ""],
+    ],
+)
+def test_agy_conflicting_options_fail_before_discovery_or_creation(environment, options):
+    root, fake = environment
+    result = CliRunner().invoke(app, ["open", "--root", str(root), "--agy", *options])
+    assert result.exit_code == 2, result.output
+    assert not fake.created and not fake.sent
+    assert not (root / "projects/demo/.aoe/assistants").exists()
+
+
+def test_agy_refuses_wrong_existing_provider_and_allows_explicit_archived_replacement(environment):
+    root, fake = environment
+    main = AoEWorkspace(root, "demo", fake)
+    ready(main)
+    main_bytes = main.binding_path.read_bytes()
+    helper = AoEAssistant(root, "demo", "gemini", fake)
+    opened = helper.open("codex")
+    original = helper.binding_path.read_bytes()
+    count = len(fake.created), len(fake.sent)
+    runner = CliRunner()
+    args = ["open", "demo", "--root", str(root), "--agy", "--no-attach"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 1 and "already uses codex" in result.output
+    assert (len(fake.created), len(fake.sent)) == count
+    assert helper.binding_path.read_bytes() == original
+    refused = runner.invoke(app, [*args, "--new-session"])
+    assert refused.exit_code == 1 and "archive" in refused.output
+    fake.sessions[opened.session.id] = replace(opened.session, state="archived")
+    replacement = runner.invoke(app, [*args, "--new-session"])
+    assert replacement.exit_code == 0, replacement.output
+    assert helper.status().binding.agent == "antigravity"
+    assert main.binding_path.read_bytes() == main_bytes
+
+
+def test_agy_requires_project_and_does_not_initialize_an_empty_workspace(environment, tmp_path):
+    root, fake = environment
+    runner = CliRunner()
+    for prefix in [["open"], ["aoe", "open"]]:
+        result = runner.invoke(app, [*prefix, "--root", str(root), "--agy"])
+        assert result.exit_code == 2 and "needs a project" in result.output
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    result = runner.invoke(app, ["open", "--root", str(empty), "--agy"])
+    assert result.exit_code == 1 and "existing project" in result.output
+    assert not list(empty.iterdir()) and not fake.created

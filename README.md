@@ -221,9 +221,13 @@ its scoped launcher, status receipts and model/usage reporting. This is separate
 Keep the primary and open a persistent collaborator for the same project:
 
 ```sh
+toulmin open tail-latency --agy  # agy assistant named gemini; attach automatically
 toulmin open tail-latency --assistant second-look --agent antigravity
 toulmin aoe assistants tail-latency
 ```
+
+Inside `projects/NAME/`, `toulmin open --agy` infers the project. The shortcut is built
+in; no shell function is needed. Use `--no-attach` to print state without entering AoE.
 
 Each named assistant has its own conversation, draft directory and checked context
 receipt. It can explicitly `aoe share` a draft; the primary's next open/refresh reads
@@ -231,8 +235,9 @@ the latest published note as unconfirmed material. Native permissions remain in 
 assistants receive no additional source-write grant. See [native assistants](docs/native-assistants.md)
 for sharing, recovery and the existing handoff before changing the primary.
 
-`open` creates or reuses one project binding. `--attach` explicitly enters its native terminal;
-without it, the command prints the state and stays in your current shell. Native folder-trust,
+`open` creates or reuses the selected binding. `--attach` explicitly enters its native terminal;
+otherwise the configured attach preference applies. `--agy` attaches by default, while
+`--no-attach` prints state and stays in the current shell. Native folder-trust,
 login and update prompts remain yours to resolve. If AoE still reports `starting`, open that
 AoE profile and follow the displayed `refresh` command. You can also ask the native agent to
 read the displayed context file directly and run its receipt command. No private tmux server

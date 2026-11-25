@@ -33,6 +33,11 @@ remains separate.
   Contract: docs/native-assistants.md. Verify on temporary fixtures; no real-project trial.
   Implemented; 2,599 cases passed, plus real AoE transport/lifecycle with fake natives.
   Actual provider/model and researcher usability trials were not run for GM3.
+- [x] GM3-A1 (authorized 2026-11-25) — Built-in `open --agy` shortcut for the named agy
+  assistant, with project discovery, automatic attach/explicit opt-out and conflict guards.
+  Preserve primary sessions and the explicit GM3 commands; no shell-profile changes.
+  Implemented; 110 affected cases and all 2,609 regression cases passed. Current PATH
+  command and built-wheel help expose the shortcut; no live model sessions were needed.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

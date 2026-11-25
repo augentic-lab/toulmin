@@ -11,6 +11,20 @@ Roles are independent of providers: Codex, Claude and Antigravity are all eligib
 Workspace-scope assistants are outside this slice.
 
 ```sh
+toulmin open PROJECT --agy
+# Inside projects/PROJECT/ (or below):
+toulmin open --agy
+```
+
+`--agy` is the built-in shortcut for `--assistant gemini --agent antigravity --attach`.
+It creates/reuses the assistant and preserves the primary. `--assistant LABEL` chooses
+a different name; `--no-attach` overrides entry into the terminal. Conflicting agent,
+workspace or Codex-write options are refused. If the name already belongs to another
+provider, choose another name or explicitly replace it after archiving; it is never
+silently changed. Project discovery/selection still applies; the shortcut does not
+initialize a new workspace. The explicit commands remain available:
+
+```sh
 toulmin open PROJECT --assistant second-look --agent antigravity
 toulmin aoe assistants PROJECT
 toulmin aoe status PROJECT --assistant second-look

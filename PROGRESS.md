@@ -1,5 +1,33 @@
 # Toulmin development progress
 
+## 2026-11-25 — GM3-A1 built-in agy assistant shortcut
+
+- Authorization: the researcher rejected a temporary shell function and requested a
+  permanent entry such as `toulmin open --agy`. Added the flag to both open routes:
+  default assistant `gemini`, native agent `antigravity`, automatic attach, with explicit
+  assistant-name and no-attach overrides. Top-level open retains project discovery and
+  scope selection; inside projects/NAME/ no project argument is needed. Empty/unconfigured
+  roots are not initialized by the shortcut. Primary open without the flag is unchanged.
+- Conflicting agent, workspace and Codex-write flags fail before session mutation. A
+  runtime required-agent check under the existing binding lock refuses a same-name helper
+  belonging to another provider, without changing it; intentional replacement still
+  requires archiving and --new-session. No data format, model, native permission, user
+  preference, shell profile or L1/L2 change was made. Explicit GM3 commands remain usable.
+- Verified 110 affected cases passed, including ten new shortcut cases exercising actual
+  CLI routing, bare project inference, auto-attach/reuse, primary preservation, custom name,
+  opt-out, wrong-provider/option guards and explicit archived replacement. Full collection:
+  2,609 unique cases; 2,604 passed in eight sandbox shards, plus all five existing tmux
+  integration cases outside the sandbox (3.74 s), no skips. Locked offline dev+tui sync,
+  Ruff lint/format (312 files), mypy (141 source files), help and whitespace checks passed.
+  The current PATH /home/tianchi/.local/bin/toulmin exposes --agy; an offline wheel build
+  and extracted-package help check passed too. No live model or real project was used.
+- Updated README, user guide and native-assistant usage. Validation ledgers/report:
+  ~/notes/toulmin/gm3-agy-shortcut-2026-11-25/. Temporary fixtures only; no new AoE/model
+  sessions were started apart from the existing private tmux tests. This is technical
+  verification, not researcher usability acceptance. Session:
+  01a20950-1d54-73d3-b09c-7f82a78ad1c5. No push requested. No blockers.
+  Next: use `toulmin open --agy` from the selected project directory.
+
 ## 2026-11-25 — GM3 persistent collaborative project assistants
 
 - Authorization: the researcher accepted one primary plus persistent assistants and asked
