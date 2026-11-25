@@ -69,6 +69,12 @@ remains separate.
   accepted; no feature, migration or acceptance walkthrough was run.
 - [ ] OE3 review — Researcher ruling on D1-D6. Recommended: accept the explicit family
   design and proceed first to OE4 contract freezing. Manual remains only an OE2 fallback.
+- [x] OE3-P1 (requested 2026-11-25) — Draft a brief upstream feature proposal for keeping
+  explicitly associated native sessions together across working directories. English
+  draft: ~/notes/toulmin/aoe-session-association-proposal.md; separate review notes record
+  current contribution requirements, plugin-first precedent and related grouping work.
+  Local draft only; no external submission, implementation, migration or acceptance.
+  Researcher review of the draft and OE3 D1-D6 remains pending.
 - [ ] OE4-OE7 (candidates, not authorized) — Freeze the AoE association contract; implement
   shared host/UI support; integrate reviewed Toulmin reconciliation; verify views/adoption.
   Each slice requires subsequent authorization; no global view or native directory migration.

@@ -1,5 +1,29 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE3-P1 upstream session association proposal draft
+
+- The researcher requested a local proposal draft after discussing upstream PRs versus
+  plugins/custom patches. Output: ~/notes/toulmin/aoe-session-association-proposal.md,
+  with aoe-session-association-proposal-review.md and oe3-proposal-2026-11-25/ evidence.
+  Drafting does not accept OE3 D1-D6, freeze OE4 or authorize OE4-OE7 implementation.
+- The English draft describes the reported AoE 1.22.0 setup using example paths, requests
+  optional existing-session association in built-in repository/group views, preserves
+  execution paths and view preferences, and leaves Status-axis semantics open. It asks
+  for the smallest generic host capability or plugin hook; Toulmin workflow stays external.
+- Read the current official Feature form, contribution guide and plugin reference.
+  The form includes an AI-usage field; the draft discloses Codex assistance without
+  claiming completed human review. Issue 3446's comments establish a plugin-first Board
+  precedent with concrete core-extension follow-ups. Related open issue 5896 concerns
+  shared TUI/web view preferences; its scope is not bundled into this proposal. Existing
+  native parent/sub-session creation is acknowledged in the local notes, not dismissed.
+- Validation: read-back/editorial review, source and reference checks, UTF-8/LF/Markdown
+  structure and git diff checks. No runtime/product tests for this documentation-only
+  task; planned association behavior and adoption remain unimplemented and NOT RUN.
+  No external publication, AoE/user-config changes, native launch/message or research
+  project mutation. Evidence snapshots and hashes are retained outside the repository.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: researcher reviews the local draft before deciding whether to submit upstream.
+
 ## 2026-11-25 — OE3 explicit project conversation association design
 
 - The researcher identified that Manual changes the entire AoE list and asked for a
