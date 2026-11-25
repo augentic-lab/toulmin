@@ -88,6 +88,11 @@ remains separate.
   Implemented; all 2,704 cases passed. Ten live bound conversations were moved by public
   metadata commands, with stable identities/bindings; five empty old project headers were
   removed. Other memberships retained. Researcher TUI visual acceptance remains pending.
+- [x] OE-M2 (authorized 2026-11-25) — Organize existing ungrouped live main-profile
+  conversations into repos/REPOSITORY using verified Git roots, or inbox when ownership
+  is unclear. Fifteen metadata-only moves verified: thirteen across seven repositories,
+  two home-directory sessions in inbox; zero live ungrouped sessions remain. Preserve
+  all other memberships and native identities/commands/cwd. No product code change.
 
 Basis: `docs/design.md` sections 3–8, 10, 12 and 13. On 2026-10-31, the user supplied the project Git identity and authorized proceeding with T1 using the recommendations below.
 This file collects technology choices, acceptance criteria and decisions. Design revisions and format/protocol details live in docs/design.md, docs/formats.md and docs/protocols.md.

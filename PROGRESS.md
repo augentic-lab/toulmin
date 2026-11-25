@@ -1,5 +1,29 @@
 # Toulmin development progress
 
+## 2026-11-25 — OE-M2 remaining ungrouped conversations
+
+- The researcher approved repos/REPOSITORY for other repository sessions and inbox
+  for unclear sessions. Read-only Git root/common-directory inspection identified
+  thirteen of the fifteen ungrouped live main-profile sessions across seven repositories;
+  the remaining two use the home directory and were classified as inbox.
+- Applied public AoE group metadata moves only. Final same-interface read-back verified
+  all fifteen identities, native paths and command hashes. Complete before/after group
+  comparison preserved all other sessions, including research, archive and trash entries.
+  No live main-profile sessions remain ungrouped. No native launch/restart/message,
+  source checkout edit, view preference change or product-code change was performed.
+- The administrative script initially reused Toulmin's strict native-session parser,
+  which rejected an empty legacy command after the first metadata move. Reconciliation
+  observed that completed move without repeating it, then used raw public AoE commands
+  with bounded read-back. Toulmin binding validation was not weakened or changed.
+- Validation: Git-root evidence, expected-identity/group guards, fifteen verified receipts,
+  complete membership comparison and documentation diff checks. Product tests were not
+  rerun for this existing-session organization/docs task; OE-M1's prior 2,704-case result
+  is not represented as a new run. Evidence and recovery plan:
+  ~/notes/toulmin/oe-m2-unassigned-2026-11-25/.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: researcher inspects research/repos/inbox in Manual; new native sessions outside
+  Toulmin retain AoE's ordinary creation behavior.
+
 ## 2026-11-25 — OE-M1 workspace and project Manual groups
 
 - The researcher selected existing AoE Manual grouping instead of an upstream change,
