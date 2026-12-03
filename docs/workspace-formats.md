@@ -976,6 +976,16 @@ Operational metadata remains ignored/local, notes remain portable; no L1/L2 migr
 or formal research authority is added. See docs/native-assistants.md in the development
 repository for the full L3 contract. Older primary bindings and archives are unchanged.
 
+GM3-W1 adds workspace assistants at `.aoe/assistants/LABEL/binding.json`, with their
+own `runs/assistants/LABEL/` archives/drafts/shared notes. Binding/context/receipt
+version 2 uses the existing workspace scope. Workspace launch identity and shared
+contribution metadata use additive schema version 2 with `scope: {kind: workspace}`;
+existing project metadata remains version 1 with `project: NAME`. Names, tokens and
+shared notes are scope-local. Workspace primary refresh can snapshot the latest
+workspace assistant note; it does not include project assistant notes automatically.
+No L1/L2 schema or migration changes are required. Older clients do not discover
+workspace assistants and should not be used for their lifecycle management.
+
 GM2 adds the optional L3 agent value `antigravity` without changing binding versions
 1–4 or context/receipt schemas. Each such session has an ignored scope-local
 `.aoe/antigravity/<nonce>/` launcher, pinned configuration/owner, sanitized runtime

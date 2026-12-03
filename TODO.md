@@ -2,6 +2,15 @@
 
 ## GM — Optional Gemini research backend (2026-11-24)
 
+- [x] GM3-W1 (authorized 2026-12-03) — Extend named assistants to workspace scope:
+  `open --workspace --agy`, separate binding/drafts/receipts alongside the workspace
+  primary, same-scope explicit sharing, Manual grouping and lifecycle/removal discovery.
+  Keep project compatibility, strict provenance/identity and advisory updates. Verify on
+  temporary fake-native fixtures; no real-session change or workspace agent-config menu.
+  Implemented; 34 workspace cases and all 2,751 regression cases passed. Built-wheel
+  guide/entry checks passed; existing project metadata/seeds remain compatible. No real
+  model/session trial was run, and researcher usability acceptance remains separate.
+
 Researcher authorized the minimal independent adapter and one bounded same-input
 comparison. Personal subscriptions now use Antigravity CLI, not the retired Gemini
 CLI consumer login. GM2 adds optional native AoE research entry; Chief expansion

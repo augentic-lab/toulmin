@@ -665,7 +665,8 @@ class AoEWorkspace:
             saved = service._read(allow_moved=True)
             if saved and saved.profile == profile and saved.session_id == session_id:
                 raise FormatError(
-                    f"Session already bound to assistant {service.project}/{service.name}"
+                    "Session already bound to assistant "
+                    f"{service.project or 'workspace'}/{service.name}"
                 )
 
     def _decorate_state(
@@ -677,6 +678,9 @@ class AoEWorkspace:
 
     def _guide(self) -> bytes:
         return PROJECT_GUIDE.read_bytes()
+
+    def _context_guide(self) -> bytes | None:
+        return self._guide() if self.project is not None else None
 
     def _state(self) -> ResearchState | WorkspaceState:
         if publication_pending(self.repository):
@@ -744,10 +748,10 @@ class AoEWorkspace:
         card = render_scope(state)
         write_atomic(archive / "state.md", card.encode())
         hashes["state.md"] = digest(card.encode())
-        if self.project is not None:
+        guide = self._context_guide()
+        if guide is not None:
             # R2: the compact agent guide travels with each project context, so workspaces
             # created before it existed get it too and agents need not read protocols.md.
-            guide = self._guide()
             write_atomic(archive / "guide.md", guide)
             hashes["guide.md"] = digest(guide)
             if isinstance(state, ResearchState) and state.notebook_excerpt is not None:
@@ -925,6 +929,9 @@ class AoEWorkspace:
             + "This session is the shared workspace. Projects have their own sessions; do not "
             "work on a project's objects here, and do not create a project. Scope is recorded "
             "data, not filesystem isolation.\n\n"
+            "Named assistant contributions in the listed snapshots are unconfirmed collaborative "
+            "notes. Inspect their scope, inputs and uncertainties before integrating them. "
+            "They are not independent review or Evidence; no raw chats or drafts are synced.\n\n"
             "Keep everything you produce in root runs/. Record a bounded exploration as "
             "runs/<UTC stamp>-activity-<32 hex>/activity.md (workspace-formats.md section 5): "
             "keep the researcher's corrections and feedback in their own words under "
@@ -1179,12 +1186,12 @@ class AoEWorkspace:
                 status = "invalid context"
             else:
                 if state.errors and not self._context_requires_latest_state():
-                    status = "invalid project state; inspect errors"
+                    status = f"invalid {self.scope.kind} state; inspect errors"
                 elif state.fingerprint != binding.fingerprint:
                     status = (
                         "stale context; refresh required"
                         if self._context_requires_latest_state()
-                        else f"{binding.delivery} snapshot; project updates available"
+                        else f"{binding.delivery} snapshot; {self.scope.kind} updates available"
                     )
         if binding.message:
             diagnostics.append(binding.message)

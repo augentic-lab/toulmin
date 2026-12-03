@@ -255,7 +255,7 @@ def open_research(
     come from `toulmin config show`; `toulmin projects` lists the current workspace's children.
     """
     agent, assistant, attach = agy_options(
-        agy, agent, assistant, attach, workspace=workspace, codex_sandbox=codex_sandbox
+        agy, agent, assistant, attach, codex_sandbox=codex_sandbox
     )
     if workspace and project is not None:
         raise typer.BadParameter("give PROJECT or --workspace, not both")
@@ -293,7 +293,7 @@ def open_research(
     if state in {RootState.MISSING, RootState.EMPTY, RootState.INCOMPLETE}:
         if agy:
             raise _fail(
-                "--agy needs an existing project; open its workspace or pass --in WORKSPACE"
+                "--agy needs an existing workspace or project; pass --in WORKSPACE or --root ROOT"
             )
         if project is not None:
             raise _fail(f"{base}: no workspace yet; run `toulmin open` without a project first")
@@ -313,11 +313,6 @@ def open_research(
                 project = choose(found)
         except (OSError, ValueError) as error:
             raise _fail(str(error)) from error
-    if agy and project is None:
-        raise typer.BadParameter(
-            "--agy needs a project; pass PROJECT or run inside projects/PROJECT/",
-            param_hint="--agy",
-        )
     if state is RootState.LEGACY and project is None:
         typer.echo(
             f"{base} is an existing workbench without workspace state. Open a project with "

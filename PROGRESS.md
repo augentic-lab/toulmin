@@ -1,5 +1,40 @@
 # Toulmin development progress
 
+## 2026-12-03 — GM3-W1 workspace native assistants
+
+- The researcher requested a Gemini assistant alongside the workspace primary, rather
+  than another project assistant or replacing the workspace primary. Reproduced the
+  `--workspace --agy` rejection before implementation; this supersedes GM3's original
+  project-only scope for the explicitly requested extension.
+- Extended the existing named-assistant service to optional workspace scope: local
+  binding/identity under .aoe/assistants/NAME/, drafts/contexts/shared notes under
+  runs/assistants/NAME/. Both open entries accept --workspace --agy, with existing
+  attach/custom-name/model behavior. Status, refresh, ack, assistants and share select
+  the same explicit scope; child-directory inference cannot override --workspace.
+- Workspace assistants receive a dedicated role guide and workspace-only resident
+  inputs, inherit their same-profile workspace primary's Manual group, preserve the
+  primary binding/cwd/history and get no source-write grants. Healthy updates are
+  advisory; receipts attest the intact received snapshot and token. Explicit sharing
+  remains unconfirmed and same-scope; only explicit primary refresh snapshots notes.
+- Lifecycle/uniqueness/removal discovery now includes workspace assistant bindings.
+  Existing project seeds, identities, contribution metadata and bindings remain valid.
+  Workspace identity/contribution metadata adds schema version 2 with workspace scope;
+  binding/context/receipt version 2 already supports it. No L1/L2 schema migration.
+  Contract and user guide updated; packaged format template/digest history synchronized.
+- Verification: 34 workspace cases, 223 related cases and all 2,751 regression cases
+  passed (2,745 in eight sandbox shards, six private tmux cases). After correcting two
+  workspace diagnostic labels, 47 assistant/update cases passed again. Locked offline
+  dev+tui sync, Ruff lint/format (322 files), mypy (144 source files), CLI help and diff
+  checks passed. Built wheel contains the workspace guide and passes isolated offline
+  assistant-status/help checks. The PATH launcher resolves to this repository's .venv.
+  All assistant operations used temporary fixtures/fake native clients; no real research
+  session, model, AoE metadata or workspace was changed. Workspace agents.toml menus,
+  background synchronization, Chief and Manual lifecycle expansion remain out of scope.
+  Evidence: ~/notes/toulmin/gm3-w1-workspace-assistants-2026-12-03/.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: use open --workspace --agy for the new assistant; researcher usability acceptance
+  remains separate from automated fixture verification.
+
 ## 2026-11-25 — OE-C1 advisory assistant context updates
 
 - The researcher reported repeated assistant refresh/ack loops when the primary updates

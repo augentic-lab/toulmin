@@ -441,18 +441,16 @@ def test_cli_open_roles_receipt_and_publication(environment, prefix):
     assert shared.exit_code == 0 and "unconfirmed" in shared.output, shared.output
 
 
-def test_workspace_flag_refused_and_offline_status_creates_no_state(environment):
+@pytest.mark.parametrize("selector", [["demo"], ["--workspace"]])
+def test_offline_assistant_status_creates_no_state(environment, selector):
     root, _ = environment
     runner = CliRunner()
-    result = runner.invoke(
-        app, ["aoe", "open", "--workspace", "--root", str(root), "--assistant", "critic"]
-    )
-    assert result.exit_code == 1 and "requires a project" in result.output
     status = runner.invoke(
-        app, ["aoe", "status", "demo", "--root", str(root), "--assistant", "critic", "--offline"]
+        app, ["aoe", "status", *selector, "--root", str(root), "--assistant", "critic", "--offline"]
     )
     assert status.exit_code == 0, status.output
     assert not (root / "projects/demo/.aoe/assistants").exists()
+    assert not (root / ".aoe/assistants").exists()
 
 
 @pytest.mark.parametrize("agent", ["codex", "claude"])
@@ -639,7 +637,6 @@ def test_agy_custom_name_and_no_attach_override_user_defaults(environment, monke
 @pytest.mark.parametrize(
     "options",
     [
-        ["--workspace"],
         ["--agent", "codex"],
         ["--codex-sandbox", "workspace-write"],
         ["--assistant", "../escape"],
@@ -678,14 +675,11 @@ def test_agy_refuses_wrong_existing_provider_and_allows_explicit_archived_replac
     assert main.binding_path.read_bytes() == main_bytes
 
 
-def test_agy_requires_project_and_does_not_initialize_an_empty_workspace(environment, tmp_path):
+def test_agy_does_not_initialize_an_empty_workspace(environment, tmp_path):
     root, fake = environment
     runner = CliRunner()
-    for prefix in [["open"], ["aoe", "open"]]:
-        result = runner.invoke(app, [*prefix, "--root", str(root), "--agy"])
-        assert result.exit_code == 2 and "needs a project" in result.output
     empty = tmp_path / "empty"
     empty.mkdir()
     result = runner.invoke(app, ["open", "--root", str(empty), "--agy"])
-    assert result.exit_code == 1 and "existing project" in result.output
+    assert result.exit_code == 1 and "existing workspace or project" in result.output
     assert not list(empty.iterdir()) and not fake.created

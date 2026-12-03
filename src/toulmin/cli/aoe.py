@@ -50,13 +50,15 @@ Profile = Annotated[
 ]
 Assistant = Annotated[
     str | None,
-    typer.Option("--assistant", help="Named project assistant; omitted selects the primary."),
+    typer.Option(
+        "--assistant", help="Named assistant of the selected scope; omitted selects the primary."
+    ),
 ]
 Agy = Annotated[
     bool,
     typer.Option(
         "--agy",
-        help="Open the project's agy assistant (default name: gemini) and attach. "
+        help="Open the selected scope's agy assistant (default name: gemini) and attach. "
         "--assistant selects another name; --no-attach prints state only.",
     ),
 ]
@@ -78,14 +80,11 @@ def agy_options(
     assistant: str | None,
     attach: bool | None,
     *,
-    workspace: bool = False,
     codex_sandbox: str | None = None,
 ) -> tuple[str | None, str | None, bool | None]:
     """Normalize the explicit shortcut before discovery, setup or session mutations."""
     if not agy:
         return agent, assistant, attach
-    if workspace:
-        raise typer.BadParameter("--agy needs a project, not --workspace", param_hint="--agy")
     if agent not in (None, "antigravity"):
         raise typer.BadParameter("--agy requires --agent antigravity", param_hint="--agent")
     if codex_sandbox is not None:
@@ -257,7 +256,7 @@ def _present(
                 if view.assistant:
                     say(
                         "Sidebar: use Manual groups (terminal) or Groups (web) to keep "
-                        "project conversations together; repository views follow native cwd."
+                        "this scope's conversations together; repository views follow native cwd."
                     )
     say(f"\nCONTEXT\n{view.context_status}")
     if binding is not None:
@@ -288,8 +287,9 @@ def _present(
     elif view.context_status.startswith("stale"):
         say("Refresh the saved context:")
         say(_refresh_command(root, project, binding.profile if binding else None, view.assistant))
-    elif view.assistant and "project updates available" in view.context_status:
-        say("New project data is available; refresh when this assistant's task needs it.")
+    elif view.assistant and "updates available" in view.context_status:
+        subject = "workspace" if project is None else "project"
+        say(f"New {subject} data is available; refresh when this assistant's task needs it.")
 
 
 def _execute(
@@ -316,10 +316,6 @@ def _execute(
         else:
             from toulmin.application.assistants import AoEAssistant
 
-            if project is None:
-                raise FormatError(
-                    "--assistant requires a project; workspace assistants are not configured"
-                )
             client = AoEClient(profile) if profile is not None and not offline else None
             workspace = AoEAssistant(
                 root,
@@ -494,7 +490,7 @@ def open_workspace(
 ) -> None:
     """Open or recover one research session, with checked context delivery."""
     agent, assistant, attach = agy_options(
-        agy, agent, assistant, attach, workspace=workspace, codex_sandbox=codex_sandbox
+        agy, agent, assistant, attach, codex_sandbox=codex_sandbox
     )
     project = _select(project, workspace)
     open_scope(
@@ -530,8 +526,6 @@ def open_scope(
     agent, assistant, attach = agy_options(
         agy, agent, assistant, attach, codex_sandbox=codex_sandbox
     )
-    if agy and project is None:
-        raise typer.BadParameter("--agy needs a project; pass PROJECT", param_hint="--agy")
     if agent is not None and agent not in AGENTS:
         raise typer.BadParameter("expected codex, claude or antigravity", param_hint="--agent")
     if project is not None:
@@ -729,19 +723,21 @@ def acknowledge_context(
 
 @app.command("assistants")
 def list_assistants(
-    project: Annotated[str, typer.Argument(help="Research project name.")],
+    project: Project = None,
+    workspace: Workspace = False,
     root: Root = Path("."),
     offline: Annotated[bool, typer.Option("--offline", help="Read saved files only.")] = False,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print primary and assistant state as JSON.")
     ] = False,
 ) -> None:
-    """List this project's primary and named persistent assistant sessions."""
-    from toulmin.application.assistants import AoEAssistant, project_assistants
+    """List the selected scope's primary and named persistent assistant sessions."""
+    from toulmin.application.assistants import AoEAssistant, scope_assistants
 
+    project = _select(project, workspace)
     try:
         services = [AoEWorkspace(root, project)] + [
-            AoEAssistant(root, project, name) for name in project_assistants(root, project)
+            AoEAssistant(root, project, name) for name in scope_assistants(root, project)
         ]
         views = [service.status(check_session=not offline) for service in services]
         if json_output:
@@ -757,9 +753,10 @@ def list_assistants(
                 )
                 typer.echo(f"{role}: {identity} | {view.context_status}")
                 if view.assistant:
-                    typer.echo(
-                        f"  Drafts: projects/{project}/runs/assistants/{view.assistant}/drafts/"
-                    )
+                    from toulmin.core.scope import Scope
+
+                    runs = Scope(project).records("runs")
+                    typer.echo(f"  Drafts: {runs}/assistants/{view.assistant}/drafts/")
                 for problem in view.diagnostics:
                     typer.echo(f"  {problem}")
         if any(view.research.errors or "invalid" in view.context_status for view in views):
@@ -771,17 +768,19 @@ def list_assistants(
 
 @app.command("share")
 def share_assistant_result(
-    project: Annotated[str, typer.Argument(help="Research project name.")],
     assistant: Annotated[str, typer.Option("--assistant", help="Assistant that owns the draft.")],
     input_path: Annotated[
         str, typer.Option("--input", help="Own draft path relative to records root.")
     ],
+    project: Project = None,
+    workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
 ) -> None:
     """Freeze an unconfirmed assistant note for the primary's next explicit refresh."""
     from toulmin.application.assistants import AoEAssistant
 
+    project = _select(project, workspace)
     try:
         client = AoEClient(profile) if profile else None
         service = AoEAssistant(root, project, assistant, client)

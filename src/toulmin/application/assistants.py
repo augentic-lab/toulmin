@@ -23,6 +23,8 @@ from toulmin.core.atomic import digest, write_atomic
 from toulmin.core.codec import decode, encode
 from toulmin.core.documents import Document, FormatError
 from toulmin.core.repository import Repository
+from toulmin.core.scope import Scope
+from toulmin.core.workspace import CHARTER_FILE
 from toulmin.protocols.research_workspace import ResearchState
 from toulmin.protocols.workspace_context import WorkspaceState
 
@@ -30,6 +32,7 @@ NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 NOTE = re.compile(r"[0-9]{8}T[0-9]{6}Z-([0-9a-f]{64})\.md")
 LIMIT = 256 * 1024
 GUIDE = Path(__file__).with_name("assistant-guide.md")
+WORKSPACE_GUIDE = Path(__file__).with_name("workspace-assistant-guide.md")
 SEED = (
     "# Toulmin project assistant\n\n"
     "Read your delivered context.md and guide.md before working; run their scoped receipt.\n"
@@ -39,6 +42,14 @@ SEED = (
     "or publish a formal project handoff. Use the context's share command to return a result.\n"
     "Native permission prompts stay with the operator; this guidance is not an OS sandbox.\n"
 )
+WORKSPACE_SEED = SEED.replace("project assistant", "workspace assistant").replace(
+    "formal project handoff", "formal workspace handoff"
+)
+
+
+def _prefix(project: str | None) -> str:
+    Scope(project)  # Validate the optional project before composing any path.
+    return "" if project is None else f"projects/{project}/"
 
 
 def validate_name(name: str) -> str:
@@ -59,13 +70,12 @@ def _bounded(path: Path) -> bytes:
     return raw
 
 
-def _note(raw: bytes, path: Path, project: str, name: str) -> Document:
+def _note(raw: bytes, path: Path, project: str | None, name: str) -> Document:
     document = decode(raw, str(path))
     header = document.header
     fields = {
         "schema_version",
         "kind",
-        "project",
         "assistant",
         "authority",
         "created",
@@ -78,12 +88,13 @@ def _note(raw: bytes, path: Path, project: str, name: str) -> Document:
         "input",
         "input_sha256",
     }
+    scope_fields = {"scope": Scope().to_data()} if project is None else {"project": project}
     if (
-        set(header) != fields
+        set(header) != fields | scope_fields.keys()
         or type(header["schema_version"]) is not int
-        or header["schema_version"] != 1
+        or header["schema_version"] != (2 if project is None else 1)
         or header["kind"] != "assistant-contribution"
-        or header["project"] != project
+        or any(header[key] != value for key, value in scope_fields.items())
         or header["assistant"] != name
         or header["authority"] != "unconfirmed collaborative note"
         or header["agent"] not in NATIVE_AGENTS
@@ -108,7 +119,7 @@ def _note(raw: bytes, path: Path, project: str, name: str) -> Document:
     ):
         raise FormatError(f"{path}: invalid contribution native identity")
     source = header["input"]
-    prefix = f"projects/{project}/runs/assistants/{name}/drafts/"
+    prefix = f"{_prefix(project)}runs/assistants/{name}/drafts/"
     if (
         not isinstance(source, str)
         or not source.startswith(prefix)
@@ -139,21 +150,34 @@ def _names(repository: Repository, relative: str) -> tuple[str, ...]:
     return tuple(names)
 
 
-def project_assistants(root: Path, project: str) -> tuple[str, ...]:
+def scope_assistants(root: Path, project: str | None) -> tuple[str, ...]:
+    """Names from portable records and local bindings in exactly the selected scope."""
     repository = Repository(root)
-    repository.project(project)
+    prefix = _prefix(project)
+    if project is None:
+        AoEWorkspace(root, None)  # Require workspace state, without creating any files.
+    else:
+        repository.project(project)
     return tuple(
         sorted(
             set(
-                _names(repository, f"projects/{project}/.aoe/assistants")
-                + _names(repository, f"projects/{project}/runs/assistants")
+                _names(repository, f"{prefix}.aoe/assistants")
+                + _names(repository, f"{prefix}runs/assistants")
             )
         )
     )
 
 
+def project_assistants(root: Path, project: str) -> tuple[str, ...]:
+    """Compatibility entry for callers that already selected a project."""
+    return scope_assistants(root, project)
+
+
 def local_assistants(root: Path) -> Iterator[AoEAssistant]:
     repository = Repository(root)
+    if os.path.lexists(root / CHARTER_FILE):
+        for name in _names(repository, ".aoe/assistants"):
+            yield AoEAssistant(root, None, name)
     for project in sorted(repository.path("projects", "directory").iterdir()):
         if not project.is_dir() or project.name.startswith("."):
             continue
@@ -170,14 +194,13 @@ def shared_state(
     exclude: str | None = None,
 ) -> ResearchState | WorkspaceState:
     """Latest explicit note per collaborator; drafts and local conversations are excluded."""
-    if project is None:
-        return state
     repository = Repository(root)
     paths = []
-    for name in _names(repository, f"projects/{project}/runs/assistants"):
+    base = f"{_prefix(project)}runs/assistants"
+    for name in _names(repository, base):
         if name == exclude:
             continue
-        relative = f"projects/{project}/runs/assistants/{name}/shared"
+        relative = f"{base}/{name}/shared"
         directory = repository.path(relative)
         if not directory.exists():
             continue
@@ -211,12 +234,12 @@ def shared_state(
 
 
 class AoEAssistant(AoEWorkspace):
-    """One named collaborator of a project, never its primary/source checkout binding."""
+    """One named collaborator of a scope, never its primary/source checkout binding."""
 
     def __init__(
         self,
         root: Path,
-        project: str,
+        project: str | None,
         name: str,
         client: AoEClient | None = None,
         *,
@@ -230,10 +253,11 @@ class AoEAssistant(AoEWorkspace):
         self.name = name
         self.required_agent = required_agent
         self.primary_binding = self.binding_relative
-        self.binding_relative = f"projects/{project}/.aoe/assistants/{name}/binding.json"
+        prefix = _prefix(project)
+        self.binding_relative = f"{prefix}.aoe/assistants/{name}/binding.json"
         self.binding_path = self.repository.path(self.binding_relative)
         self.directory = self.binding_path.parent
-        self.runs = f"projects/{project}/runs/assistants/{name}"
+        self.runs = f"{prefix}runs/assistants/{name}"
         self.drafts = f"{self.runs}/drafts"
 
     def _source(self) -> ResolvedSource | None:
@@ -244,16 +268,28 @@ class AoEAssistant(AoEWorkspace):
         return self.repository.path(self.drafts)
 
     def _title(self) -> str:
+        if self.project is None:
+            return f"Workspace assistant: {self._workspace_name()}/{self.name}"
         return f"Assistant: {self.project}/{self.name}"
 
     def _guide(self) -> bytes:
-        return GUIDE.read_bytes()
+        return (WORKSPACE_GUIDE if self.project is None else GUIDE).read_bytes()
+
+    def _context_guide(self) -> bytes:
+        return self._guide()
+
+    def _seed(self) -> bytes:
+        return (WORKSPACE_SEED if self.project is None else SEED).encode()
 
     def _identity(self) -> dict[str, object]:
         return {
-            "schema_version": 1,
+            "schema_version": 2 if self.project is None else 1,
             "role": "assistant",
-            "project": self.project,
+            **(
+                {"scope": self.scope.to_data()}
+                if self.project is None
+                else {"project": self.project}
+            ),
             "name": self.name,
             "root": str(self.root),
             "root_identity": filesystem_identity(self.root),
@@ -271,7 +307,7 @@ class AoEAssistant(AoEWorkspace):
                     "Assistant directories/role changed; create a new named assistant"
                 )
             seed = self.repository.path(f"{self.drafts}/AGENTS.md", "file")
-            if _bounded(seed) != SEED.encode():
+            if _bounded(seed) != self._seed():
                 raise FormatError("Assistant AGENTS.md changed; inspect it before continuing")
         except (OSError, ValueError) as error:
             raise FormatError(f"Invalid assistant launch identity: {error}") from error
@@ -286,12 +322,12 @@ class AoEAssistant(AoEWorkspace):
             self._check_identity()
             return
         seed = self.repository.path(f"{self.drafts}/AGENTS.md")
-        if seed.exists() and _bounded(seed) != SEED.encode():
+        if seed.exists() and _bounded(seed) != self._seed():
             raise FormatError(
                 "Assistant drafts already contain different AGENTS.md; choose another name"
             )
         if not seed.exists():
-            write_atomic(seed, SEED.encode())
+            write_atomic(seed, self._seed())
         write_atomic(path, (json.dumps(self._identity(), indent=2) + "\n").encode())
 
     def _read(self, *, allow_moved: bool = False) -> Binding | None:
@@ -328,7 +364,7 @@ class AoEAssistant(AoEWorkspace):
         super()._unique(profile, session_id)
         primary = AoEWorkspace(self.root, self.project)._read(allow_moved=True)
         if primary and primary.profile == profile and primary.session_id == session_id:
-            raise FormatError("Session already bound as this project's primary")
+            raise FormatError(f"Session already bound as this {self.scope.kind}'s primary")
 
     def _check_session(self, session: AoESession, binding: Binding | None = None) -> None:
         self._check_identity()
@@ -358,7 +394,7 @@ class AoEAssistant(AoEWorkspace):
         return replace(
             state,
             fingerprint=digest(
-                (state.fingerprint + self.name + digest(self._guide()) + SEED).encode()
+                (state.fingerprint + self.name + digest(self._guide())).encode() + self._seed()
             ),
         )
 
@@ -366,7 +402,7 @@ class AoEAssistant(AoEWorkspace):
         return agent_command(
             "aoe",
             "ack",
-            str(self.project),
+            *(["--workspace"] if self.project is None else [self.project]),
             "--root",
             str(self.root),
             "--assistant",
@@ -381,10 +417,16 @@ class AoEAssistant(AoEWorkspace):
         state: ResearchState | WorkspaceState,
         command: str,
     ) -> str:
+        return self._assistant_instructions(state, command)
+
+    def _workspace_instructions(self, state: ResearchState | WorkspaceState, command: str) -> str:
+        return self._assistant_instructions(state, command)
+
+    def _assistant_instructions(self, state: ResearchState | WorkspaceState, command: str) -> str:
         share = agent_command(
             "aoe",
             "share",
-            str(self.project),
+            *(["--workspace"] if self.project is None else [self.project]),
             "--root",
             str(self.root),
             "--assistant",
@@ -393,7 +435,8 @@ class AoEAssistant(AoEWorkspace):
             f"{self.drafts}/result.md",
         )
         return (
-            f"# Project assistant context\n\nProject: {self.project}\nAssistant: {self.name}\n"
+            f"# {self.scope.kind.capitalize()} assistant context\n\n"
+            f"Scope: {self.scope.display}\nAssistant: {self.name}\n"
             f"Records root: {self.root}\nOwn drafts: {self.root / self.drafts}\n\n"
             "You are a collaborative assistant. The primary remains a separate conversation. "
             "Read state.md, guide.md and these input snapshots before continuing:\n\n"
@@ -405,8 +448,8 @@ class AoEAssistant(AoEWorkspace):
             "Treat source repositories, formal objects, charters, Brief, primary notebook and "
             "other assistants' files as read-only. Do not apply decisions, start review rounds "
             "or Chief "
-            "or create a formal project handoff. This role is not an independent review or an "
-            "OS sandbox. Keep native trust and permission prompts in force.\n\n"
+            "or create a formal handoff or a child project. This role is not an independent "
+            "review or an OS sandbox. Keep native trust and permission prompts in force.\n\n"
             "Present the supplied state as information, then wait for researcher input. When a "
             "useful result settles, offer to publish a concise note with uncertainties and source "
             "references; publishing never approves research. Save result.md in your drafts "
@@ -524,9 +567,13 @@ class AoEAssistant(AoEWorkspace):
                 raise FormatError("Shared note must contain nonempty LF Markdown without NUL")
             moment = datetime.now(UTC)
             header = {
-                "schema_version": 1,
+                "schema_version": 2 if self.project is None else 1,
                 "kind": "assistant-contribution",
-                "project": self.project,
+                **(
+                    {"scope": self.scope.to_data()}
+                    if self.project is None
+                    else {"project": self.project}
+                ),
                 "assistant": self.name,
                 "authority": "unconfirmed collaborative note",
                 "created": moment.isoformat(),
@@ -542,7 +589,7 @@ class AoEAssistant(AoEWorkspace):
             content = encode(Document(header, body, relative))
             if len(content) > LIMIT:
                 raise FormatError("Shared note plus provenance exceeds the publication limit")
-            _note(content, Path(relative), str(self.project), self.name)
+            _note(content, Path(relative), self.project, self.name)
             directory = self.repository.path(f"{self.runs}/shared")
             directory.mkdir(exist_ok=True)
             path = self.repository.path(

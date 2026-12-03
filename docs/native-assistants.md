@@ -1,4 +1,4 @@
-# Native project assistants (GM3)
+# Native workspace and project assistants (GM3)
 
 OE1 adds a guided entry: interactive `toulmin open PROJECT` offers existing conversations,
 new agent/model and role selection, and reviewed project preferences. `agents.toml`
@@ -11,21 +11,25 @@ defines the L3 addition; PROGRESS.md records the actual verification and limits.
 
 ## Researcher workflow
 
-Each project keeps its existing single primary binding. Named assistants have their
+Each workspace or project keeps its existing single primary binding. Named assistants have their
 own persistent conversations, agent choice, context snapshots and read receipts.
 Roles are independent of providers: Codex, Claude and Antigravity are all eligible.
-Workspace-scope assistants are outside this slice.
+GM3-W1 extends the same workflow to workspace scope (authorized 2026-12-03).
 
 ```sh
 toulmin open PROJECT --agy
 # Inside projects/PROJECT/ (or below):
 toulmin open --agy
+# Workspace assistant, including when invoked from a child directory:
+toulmin open --workspace --agy
+# Select a known workspace from anywhere:
+toulmin open --in WORKSPACE --workspace --agy
 ```
 
 `--agy` is the built-in shortcut for `--assistant gemini --agent antigravity --attach`.
 It creates/reuses the assistant and preserves the primary. `--assistant LABEL` chooses
-a different name; `--no-attach` overrides entry into the terminal. Conflicting agent,
-workspace or Codex-write options are refused. If the name already belongs to another
+a different name; `--no-attach` overrides entry into the terminal. Conflicting agent
+or Codex-write options are refused. If the name already belongs to another
 provider, choose another name or explicitly replace it after archiving; it is never
 silently changed. Project discovery/selection still applies; the shortcut does not
 initialize a new workspace. The explicit commands remain available:
@@ -35,6 +39,10 @@ toulmin open PROJECT --assistant second-look --agent antigravity
 toulmin aoe assistants PROJECT
 toulmin aoe status PROJECT --assistant second-look
 toulmin aoe refresh PROJECT --assistant second-look
+# Workspace equivalents; --workspace keeps selection explicit:
+toulmin aoe assistants --workspace
+toulmin aoe status --workspace --assistant gemini
+toulmin aoe refresh --workspace --assistant gemini
 ```
 
 Opening the same name reuses that conversation; a different name creates a separate
@@ -42,6 +50,13 @@ one. It never replaces, archives or sends messages into the primary. `--new-sess
 replaces only the selected archived assistant. Preferences and native setup/trust/
 permission choices behave as for the primary. `--codex-sandbox` grants for primary
 source sessions do not apply to assistants.
+
+Workspace and project names are separate assistant namespaces. A workspace `gemini`
+and a child project's `gemini` can coexist with different conversations, tokens and
+drafts. `--workspace` overrides current-child-directory inference. Without explicit
+scope, `open` retains its existing discovery/picker behavior. The shortcut never
+initializes an empty directory or replaces a primary. Workspace assistants use the
+explicit flags; the project agents.toml menu remains project-only.
 
 New workspace conversations default to AoE group `research/WORKSPACE`, and project
 conversations to `research/WORKSPACE/PROJECT`. `WORKSPACE` is the records root's directory
@@ -76,13 +91,14 @@ proposals; the researcher still decides formal objects, stages, Briefs and hando
 An assistant does not become an independent reviewer merely because it is another
 conversation: GM1's fresh isolated review contract remains separate.
 
-## Project updates and read receipts
+## Updates and read receipts
 
 An assistant reads a frozen context snapshot. Ordinary project updates, including the
 primary appending notebook.md, are reported as `project updates available`; they do not
 block delivery or acknowledgement of that already prepared, intact snapshot. `ack`
 records the current token and its original fingerprint, without claiming newer inputs
 were read. A repeated receipt remains idempotent while newer project data is available.
+Workspace assistants use the same policy with `workspace updates available`.
 
 Continue the current assistant task on its received inputs. Request an explicit refresh
 when the task needs newer inputs; refresh/open can prepare a new snapshot and token, and
@@ -97,7 +113,8 @@ reviews remain fresh isolated operations, and no read receipt approves research.
 
 ## Files and write boundary
 
-An assistant starts in its own `projects/PROJECT/runs/assistants/NAME/drafts/`, with
+An assistant starts in its own `projects/PROJECT/runs/assistants/NAME/drafts/`, or
+`runs/assistants/NAME/drafts/` at workspace scope, with
 generated role guidance. It does not start in the primary's code checkout or receive
 an additional writable source/records directory. Its native permissions continue to
 apply. Role guidance is not an OS sandbox and cannot constrain arbitrary external
@@ -109,12 +126,24 @@ handoff and source references. It has its own role guide and receipt command. Ou
 stay in its drafts directory. Draft changes alone do not refresh the primary or flood
 its context. All formal paths and other sessions' drafts remain outside its role.
 
+A workspace assistant receives workspace state, charter, confirmed overview/source
+references where available, latest workspace handoff and same-scope shared notes.
+Child summaries are available in the workspace card; child discussions, object bodies
+and project assistant notes are not automatically copied. It discusses direction,
+constraints, shared resources and questions across projects, using a workspace role
+guide. It cannot apply proposals, create children or prepare a formal handoff in its
+assistant role. Source and research-record write grants are not inherited from the primary.
+
 To return a result, save a bounded UTF-8 Markdown draft and explicitly publish it:
 
 ```sh
 toulmin aoe share PROJECT --assistant second-look \
   --input projects/PROJECT/runs/assistants/second-look/drafts/result.md
 toulmin aoe refresh PROJECT
+# Workspace sharing:
+toulmin aoe share --workspace --assistant gemini \
+  --input runs/assistants/gemini/drafts/result.md
+toulmin aoe refresh --workspace
 ```
 
 Share writes a create-only, digest-named note under that assistant's `shared/` directory,
@@ -129,6 +158,8 @@ assistant, checks its digest/scope, and labels it unconfirmed collaborative mate
 Other assistants can read these notes too; an assistant excludes its own notes from
 automatic resident input, avoiding self-triggered refresh. Older notes remain in files.
 Nothing relays raw chat, auto-resends uncertain messages or silently merges conclusions.
+Sharing is scope-local: workspace notes do not enter child contexts and project notes
+do not enter workspace contexts automatically. Additional inputs remain explicit.
 
 ## Local identity and compatibility
 
@@ -139,6 +170,15 @@ uses the existing L3 version 2 schema and project scope. Context archives live u
 `projects/PROJECT/runs/assistants/NAME/` and carry the existing hashed manifest/receipt.
 Receipt commands require `--assistant NAME`; tokens cannot acknowledge another binding.
 Antigravity retains GM2's exact scoped launcher/UUID/generation semantics.
+
+Workspace bindings/identity live in `.aoe/assistants/NAME/`; archives, drafts and notes
+live in `runs/assistants/NAME/`. Binding/context/receipt version 2 already supports
+`{kind: workspace}` and needs no change. Workspace launch identity and contribution
+metadata use additive schema version 2 with `scope: {kind: workspace}`; project
+identity/contributions retain schema version 1 and `project: NAME` unchanged. The
+workspace draft seed and guide are separate from the existing project seed. No
+migration is needed; old bindings, seeds, notes and archives remain valid. Older
+clients do not discover workspace assistants and should not manage their lifecycle.
 
 Assistant names use `[a-z][a-z0-9_-]{0,31}`. Paths, pins, input sizes and regular-file
 types are validated before writes. Corruption and uncertain creation/delivery are
