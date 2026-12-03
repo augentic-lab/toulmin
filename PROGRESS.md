@@ -1,5 +1,34 @@
 # Toulmin development progress
 
+## 2026-12-03 — GM3-W2 workspace primary assistant guidance
+
+- The researcher approved filling the workspace primary's assistant-discovery gap:
+  Gemini entry, saved-helper listing, role boundaries and explicit result integration.
+  Reproduced that a normal workspace primary received no guide.md before the change.
+- New workspace AGENTS.md describes the entry and collaboration flow. Existing workspace
+  instructions/custom additions are preserved: a packaged workspace-guide.md travels
+  with normal primary snapshots and is appended to the source-backed workspace work
+  guide. Commands use an explicit records-root placeholder and the supplied executable
+  prefix. Saved-helper listing is offline/read-only; launches require researcher intent.
+- The packaged guide's digest participates in workspace context fingerprints. Existing
+  primary sessions receive updated guidance on explicit open/refresh without recreation;
+  observing stale state sends no message or binding write. Old archives remain unchanged,
+  and an unchanged guide reuses the delivered context. Assistant updates remain advisory.
+  No roster injection, primary notification, automatic helper launch or new authority.
+- Added six cases for normal/source-backed guidance and old-session update/reuse through
+  both open and refresh. Updated the existing manifest expectation for the new ordinary
+  guide file; old binding/context schemas are unchanged. Preserved previous/current
+  workspace instruction digests for adoption compatibility. Related suite: 91 passed.
+  Locked offline dev+tui sync, Ruff lint/format (324 files), mypy (144 source files),
+  CLI help, diff and isolated built-wheel/new-template guide checks passed.
+  All 2,757 regression cases passed (2,751 in eight sandbox shards, six private tmux
+  cases). Evidence: ~/notes/toulmin/gm3-w2-workspace-primary-guidance-2026-12-03/.
+  All native operations use temporary fake-client
+  fixtures; no real research workspace, session or AoE metadata was changed.
+  Session: 01a20950-1d54-73d3-b09c-7f82a78ad1c5. No blockers or push requested.
+  Next: new primary contexts carry the guide and existing primaries
+  receive it on explicit entry. Researcher usability acceptance remains separate.
+
 ## 2026-12-03 — GM3-W1 workspace native assistants
 
 - The researcher requested a Gemini assistant alongside the workspace primary, rather

@@ -124,7 +124,7 @@ def test_workspace_open_creates_a_root_session_with_scoped_context(root, fake):
     data = manifest(root, binding)
     assert data["schema_version"] == 2 and data["scope"] == {"kind": "workspace"}
     assert sorted(data["files"]) == [
-        "context.md", "inputs/AGENTS.md", "inputs/WORKSPACE.md", "state.md",
+        "context.md", "guide.md", "inputs/AGENTS.md", "inputs/WORKSPACE.md", "state.md",
     ]  # fmt: skip
     context = (root / binding["context"] / "context.md").read_text()
     assert "aoe ack --workspace --root" in context
@@ -402,6 +402,8 @@ def test_workspace_instructions_are_scope_aware_and_legacy_template_is_unchanged
         "Scope is recorded data, not filesystem isolation",
         "never claim a complete transcript",
         "toulmin aoe handoff --workspace",
+        "toulmin aoe assistants --workspace",
+        "toulmin open --workspace --agy",
     ):
         assert phrase in text, phrase
     legacy = tmp_path / "legacy"
@@ -488,7 +490,9 @@ def test_project_context_walks_the_research_loop_without_confirming(root, fake):
     AoEWorkspace(root, None, fake).open()
     workspace = (root / stored(root)["context"] / "context.md").read_text()
     assert "Research loop" not in workspace  # the workspace scope gets no project loop
-    assert not (root / stored(root)["context"] / "guide.md").exists()
+    workspace_guide = (root / stored(root)["context"] / "guide.md").read_text()
+    assert "aoe assistants --workspace" in workspace_guide
+    assert "Research loop" not in workspace_guide
 
 
 def test_an_updated_project_guide_makes_the_context_stale(root, fake, tmp_path, monkeypatch):

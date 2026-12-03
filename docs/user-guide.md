@@ -262,6 +262,9 @@ For a workspace-level Gemini assistant alongside the workspace primary, use
 List it with `toulmin aoe assistants --workspace`; refresh it with
 `toulmin aoe refresh --workspace --assistant gemini`. Its drafts live under
 `runs/assistants/gemini/drafts/`, separate from any project assistant of the same name.
+Workspace primary contexts include assistant discovery and collaboration in guide.md;
+existing primary sessions receive updated guidance on their next explicit open/refresh.
+New workspace AGENTS.md includes it too. Existing workspace AGENTS.md is preserved.
 The same assistant name resumes its own conversation. `toulmin aoe assistants NAME`
 lists the primary and assistants. Assistants keep separate drafts and explicitly share
 unconfirmed notes; refresh the primary to read them. See [assistant workflow](native-assistants.md).

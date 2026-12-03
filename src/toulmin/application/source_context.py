@@ -221,7 +221,11 @@ def prepare_context(
                     hashes["inputs/overview.md"] = digest(raw)
     from toulmin.application.aoe import PROJECT_GUIDE, render_scope
 
-    guide = WORKSPACE_GUIDE.encode() if service.project is None else PROJECT_GUIDE.read_bytes()
+    guide = (
+        WORKSPACE_GUIDE.encode() + b"\n" + service._guide()
+        if service.project is None
+        else PROJECT_GUIDE.read_bytes()
+    )
     write_atomic(archive / "guide.md", guide)
     hashes["guide.md"] = digest(guide)
     card = _portable(service, binding, render_scope(state)).encode()

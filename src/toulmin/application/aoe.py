@@ -171,6 +171,11 @@ def scope_state(root: Path, project: str | None) -> ResearchState | WorkspaceSta
         # bound context stale so refresh delivers it (otherwise sessions keep an old copy).
         guide = digest(PROJECT_GUIDE.read_bytes())
         state = replace(state, fingerprint=digest(f"{state.fingerprint}\nguide {guide}".encode()))
+    else:
+        # Existing workspaces keep their AGENTS.md; packaged guidance must still make
+        # old primary snapshots stale so the next explicit entry delivers the update.
+        guide = digest(WORKSPACE_GUIDE.read_bytes())
+        state = replace(state, fingerprint=digest(f"{state.fingerprint}\nguide {guide}".encode()))
     git_report = git_state(root)
     return replace(
         state,
@@ -241,6 +246,7 @@ def render_scope(state: ResearchState | WorkspaceState) -> str:
 
 
 PROJECT_GUIDE = Path(__file__).with_name("project-guide.md")
+WORKSPACE_GUIDE = Path(__file__).with_name("workspace-guide.md")
 
 
 def _command(*args: str) -> str:
@@ -677,10 +683,10 @@ class AoEWorkspace:
         return shared_state(self.root, self.project, state)
 
     def _guide(self) -> bytes:
-        return PROJECT_GUIDE.read_bytes()
+        return (WORKSPACE_GUIDE if self.project is None else PROJECT_GUIDE).read_bytes()
 
     def _context_guide(self) -> bytes | None:
-        return self._guide() if self.project is not None else None
+        return self._guide()
 
     def _state(self) -> ResearchState | WorkspaceState:
         if publication_pending(self.repository):
@@ -750,8 +756,7 @@ class AoEWorkspace:
         hashes["state.md"] = digest(card.encode())
         guide = self._context_guide()
         if guide is not None:
-            # R2: the compact agent guide travels with each project context, so workspaces
-            # created before it existed get it too and agents need not read protocols.md.
+            # Packaged guidance also reaches workspaces created before its introduction.
             write_atomic(archive / "guide.md", guide)
             hashes["guide.md"] = digest(guide)
             if isinstance(state, ResearchState) and state.notebook_excerpt is not None:
@@ -916,7 +921,8 @@ class AoEWorkspace:
         return (
             "# Workspace session context\n\n"
             f"Scope: Workspace\nWorkbench: {root}\n\n"
-            "Read state.md and the listed input snapshots before continuing. They contain the "
+            "Read state.md, guide.md (assistant discovery and collaboration) and the listed "
+            "input snapshots before continuing. They contain the "
             "current recorded workspace state, not an authorization to change it. The recorded "
             "next step is historical guidance; compare it with current files.\n\n"
             + "\n".join(f"- inputs/{name}" for name in state.context_files)

@@ -58,6 +58,15 @@ scope, `open` retains its existing discovery/picker behavior. The shortcut never
 initializes an empty directory or replaces a primary. Workspace assistants use the
 explicit flags; the project agents.toml menu remains project-only.
 
+Workspace primary contexts include guide.md with assistant discovery, the Gemini
+entry and sharing/receipt boundaries. The same guidance reaches source-backed workspace
+primaries. New workspace AGENTS.md also describes the workflow. Existing workspace
+AGENTS.md is preserved; packaged guide changes mark the saved context stale so the next
+explicit open/refresh delivers a new snapshot without recreating the conversation.
+The primary can inspect saved helpers with `aoe assistants --workspace --offline`;
+this does not launch a model or claim live readiness. Creating a helper does not send
+a notice to the primary, and shared results still require explicit primary refresh.
+
 New workspace conversations default to AoE group `research/WORKSPACE`, and project
 conversations to `research/WORKSPACE/PROJECT`. `WORKSPACE` is the records root's directory
 name, independent of the native code/drafts cwd. These are presentation labels; two roots

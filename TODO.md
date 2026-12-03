@@ -2,6 +2,15 @@
 
 ## GM — Optional Gemini research backend (2026-11-24)
 
+- [x] GM3-W2 (authorized 2026-12-03) — Add workspace primary assistant discovery and
+  collaboration guidance to new workspace instructions and delivered contexts, including
+  source-backed workspaces. Refresh packaged guidance on explicit open/refresh while
+  preserving existing AGENTS.md, primary identity and archived contexts. No auto-launch,
+  roster push or real-session mutation.
+  Implemented; six new cases, 91 related cases and all 2,757 regression cases passed.
+  Built-wheel guide/new-workspace checks passed. Existing primary conversations and
+  custom instructions remain intact; guidance arrives on explicit open/refresh.
+
 - [x] GM3-W1 (authorized 2026-12-03) — Extend named assistants to workspace scope:
   `open --workspace --agy`, separate binding/drafts/receipts alongside the workspace
   primary, same-scope explicit sharing, Manual grouping and lifecycle/removal discovery.

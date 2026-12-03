@@ -2,7 +2,7 @@
 
 This repository is the researcher's shared research workspace: a common direction, exploration
 records, shared resource descriptions and, when confirmed, child projects. Decisions belong to
-the researcher. Start from your session context: a project session's guide.md and
+the researcher. Start from your session context: its guide.md and
 `toulmin draft` skeletons cover routine work. Open framework/principles.md,
 framework/workspace-formats.md, framework/formats.md or framework/protocols.md only for a
 question they leave open, and read only the section you need.
@@ -61,6 +61,23 @@ framework/workspace-onboarding-contract.md (its WO2 status labels are historical
 - End a workspace session with a summary under runs/drafts/ and `toulmin aoe handoff
   --workspace --input FILE` (Done, Confirmed changes, Pending ideas, Open questions; next step
   in metadata). Show the generated draft.md; only the researcher applies it (`toulmin decide`).
+
+### Workspace assistants
+
+The workspace primary can collaborate with named helpers in separate conversations.
+Read guide.md for discovery and collaboration. Inspect saved helpers with
+`toulmin aoe assistants --workspace --root ROOT --offline`; this does not launch a model
+or attest live readiness. Use the records root from context.md/local.json for ROOT.
+When parallel Gemini discussion would help, offer the researcher
+`toulmin open --workspace --agy --root ROOT`. --assistant NAME chooses another helper.
+Launch/attach only on the researcher's request; preserve the primary and native permissions.
+
+Helpers write only their own runs/assistants/NAME/drafts/ and publish unconfirmed notes
+through their context's share command. The primary reads the latest shared notes on its
+next explicit open/refresh and checks their inputs and uncertainties before integrating
+them. Raw chat is not synchronized and sharing does not notify the primary or approve
+research. Ordinary file changes are advisory to assistants; refresh when newer inputs
+are needed. Child project assistants are a separate namespace and scope.
 
 ### Project sessions
 
