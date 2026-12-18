@@ -1,5 +1,21 @@
 # Toulmin development progress
 
+## 2026-12-18 — CW1 native co-worker design
+
+- Decision: after confirming that GM3 assistants start in their own drafts directory without
+  source write grants, the researcher proposed an advanced assistant sharing the primary's
+  worktree with context and receipts, named co-worker, and asked for the design
+  ("按你的建议，开始写 CW1 设计").
+- Done: docs/native-coworkers.md (roles, proposed commands, creation confirmation,
+  decisions D1–D8, lifecycle, accepted risks, CW2–CW4 slices); pointer in
+  docs/native-assistants.md; TODO CW section. Grounded in assistants.py (drafts cwd,
+  refused --codex-sandbox, identity role), aoe.py (primary cwd = working source, add-dir
+  root for v3/v4) and native_policy.py. Read-only check: npu-race-research has six
+  assistants (five Antigravity, one Codex), all with drafts-directory cwd.
+- Checks: documentation only; diff and links inspected; no code tests run (nothing to test).
+- Pending: researcher review of D1–D8; CW2–CW4 require separate authorization.
+- Session ID: unavailable.
+
 ## 2026-12-03 — GM3-W2 workspace primary assistant guidance
 
 - The researcher approved filling the workspace primary's assistant-discovery gap:

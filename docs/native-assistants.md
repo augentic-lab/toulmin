@@ -6,6 +6,9 @@ changes are applied at open/refresh after confirmation. Promoting or replacing a
 uses a fresh conversation backed by an applied handoff; native history is retained.
 The explicit commands below remain available. See [project agent entry](project-agent-entry.md).
 
+A proposed co-worker role (an assistant that edits the primary's working tree, with its own
+context and receipt) is designed in [native co-workers](native-coworkers.md) (CW1, design only).
+
 Status: implemented after design/development authorization on 2026-11-25. This document
 defines the L3 addition; PROGRESS.md records the actual verification and limits.
 

@@ -707,3 +707,15 @@ workspace for final trials; original source data is preserved.
   sealed proposals, foreign ownership/identity and old archives are preserved; forced
   interruption/archival failure retains explicit diagnostics. Explain retained --init
   workspace and supported retry modes. No existing records migrated or automatically swept.
+
+### CW — Native co-workers (2026-12-18)
+
+The researcher asked for an advanced assistant that shares the primary's worktree with its
+own context and receipt, named co-worker. Design: docs/native-coworkers.md.
+
+- [x] CW1 — Design (documentation only): roles, workflow, D1–D8, lifecycle, risks, slices.
+- [ ] CW1 review — Researcher rules on D1–D8.
+- [ ] CW2 — Role, entry, shared-source launch, confirmation, guide and context (after authorization).
+- [ ] CW3 — Visibility, primary guide section, agents.toml role and menu (after authorization).
+- [ ] CW4 — Agent-run trial on a temporary source-backed workspace (after authorization; not acceptance).
+
