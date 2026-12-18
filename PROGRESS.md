@@ -1,5 +1,35 @@
 # Toulmin development progress
 
+## 2026-12-18 — CW2/CW3 native project co-workers
+
+- Decision: the researcher accepted CW1 D1–D8 and authorized CW2 and CW3
+  ("按你的建议，全部接受，开始 CW2 和 CW3").
+- CW2: `AoECoworker` (assistant subclass) runs in the primary's resolved working source
+  with the records root as added directory, its own context/token/drafts and
+  `ack/share --coworker`. Refused without a working source, for workspace scope and when
+  the pinned source changes. Creation shows the shared path, branch, uncommitted count,
+  primary and other co-workers, then needs the typed name or `--shared-worktree-ok`.
+  Codex choice: explicit, else saved per co-worker (`launch.json`), else inherit; never
+  inherited from the primary. Share notes append the tree's `git status` (not attributable
+  per session). The checkout guard lets the primary and bound co-workers share the tree;
+  other live sessions still conflict. `helper()`/`helper_role()` keep roles fixed per name.
+- CW3: `aoe assistants` lists co-workers with the shared path; co-worker screens state role
+  and shared tree; the primary's AoE project screens print the co-workers sharing it (the
+  card has no session line, so the notice sits above it). The primary project guide names
+  co-workers and git rules (delivered by guide freshness); its compactness cap in
+  test_aoe_scopes rises from 8000 to 8192 bytes (guide now 8084) rather than cutting
+  other guidance. `agents.toml` accepts
+  `role = "coworker"`; the OE1 menu offers it and refuses role changes of a name.
+- Docs: native-coworkers.md status/implementation notes, user guide, README,
+  project-agent-entry.md, protocols.md (both copies, released.json digest), CHANGELOG.
+- Checks: ruff check/format, mypy and the full suite passed (2,771 passed). The first full
+  run had one failure (guide compactness cap), fixed as above before the rerun. New:
+  tests/unit/test_coworkers.py (13 cases) and a menu case in tests/cli/test_agent_entry.py;
+  the built wheel contains coworker-guide.md.
+- Pending: CW4 agent-run trial and researcher usability acceptance (separate authorization).
+  No live model, real research workspace or AoE profile was used.
+- Session ID: unavailable.
+
 ## 2026-12-18 — CW1 native co-worker design
 
 - Decision: after confirming that GM3 assistants start in their own drafts directory without

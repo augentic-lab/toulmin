@@ -1,7 +1,9 @@
 # Project session guide
 
-Use `toulmin open NAME --assistant LABEL --agent AGENT` for a collaborator. Explicitly
-shared notes are unconfirmed; refresh to read them. The primary integrates; you propose.
+Collaborator: `toulmin open NAME --assistant LABEL --agent AGENT`; its shared notes are
+unconfirmed (refresh to read). You integrate and propose. Co-workers (`--coworker`, see
+`toulmin aoe assistants NAME`) edit this tree: check `git diff` before commits; never
+revert or commit their edits unasked.
 
 Discuss, draft and propose; the researcher decides in `toulmin decide`. Use context.md's
 command prefix (v4 local.json: local paths/ack). `toulmin draft` supplies skeletons;

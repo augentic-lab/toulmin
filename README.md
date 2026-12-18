@@ -224,6 +224,7 @@ Keep the primary and open a persistent collaborator for the same project:
 toulmin open tail-latency --agy  # agy assistant named gemini; attach automatically
 toulmin open tail-latency --assistant second-look --agent antigravity
 toulmin aoe assistants tail-latency
+toulmin open tail-latency --coworker impl --agent claude  # edits the primary's tree
 ```
 
 For guided selection, run `toulmin open tail-latency` in a terminal. Select a current
@@ -243,6 +244,11 @@ receipt. It can explicitly `aoe share` a draft; the primary's next open/refresh 
 the latest published note as unconfirmed material. Native permissions remain in force;
 assistants receive no additional source-write grant. See [native assistants](docs/native-assistants.md)
 for sharing, recovery and the existing handoff before changing the primary.
+
+A co-worker is a named helper for source-backed projects that edits the primary's
+working tree directly, with its own context, receipt and drafts. Creation asks you to
+type its name; it does not commit or push unless asked. See
+[native co-workers](docs/native-coworkers.md).
 
 Menu selection enters the chosen native terminal. Explicit flags and non-TTY calls keep
 their direct behavior: `--attach` enters the terminal, otherwise the configured attach

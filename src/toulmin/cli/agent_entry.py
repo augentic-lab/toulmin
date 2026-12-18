@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 import typer
 
@@ -9,7 +10,7 @@ from toulmin.adapters.aoe import NATIVE_AGENTS, AoEClient
 from toulmin.application import agent_config, native_models
 from toulmin.application.agent_config import AgentPlan, AgentSpec
 from toulmin.application.aoe import AoEWorkspace, Binding, SessionObservation
-from toulmin.application.assistants import AoEAssistant, project_assistants
+from toulmin.application.assistants import helper, helper_role, project_assistants
 from toulmin.core.atomic import digest
 from toulmin.core.codec import decode
 from toulmin.core.documents import FormatError
@@ -30,18 +31,47 @@ class Existing:
         return self.view.binding
 
 
+HELPERS = ("assistant", "coworker")
+
+
 def _service(root: Path, project: str, assistant: str | None, profile: str | None) -> AoEWorkspace:
     from toulmin.cli.aoe import _workspace
     from toulmin.cli.settings import default_profile
 
     if assistant is None:
         return _workspace(root, project, profile)
-    return AoEAssistant(
+    return helper(
         root,
         project,
         assistant,
         AoEClient(profile) if profile else None,
+        coworker=helper_role(root, project, assistant) == "coworker",
         default_profile=default_profile(),
+    )
+
+
+class _Target(TypedDict, total=False):
+    assistant: str | None
+    coworker: str
+
+
+def _target(name: str, role: str) -> _Target:
+    """open_scope keywords selecting the primary, an assistant or a co-worker."""
+    if role == "coworker":
+        return {"coworker": name}
+    return {"assistant": name if role == "assistant" else None}
+
+
+def _refresh(root: Path, project: str, profile: str | None, name: str, role: str) -> None:
+    from toulmin.cli.aoe import _execute
+
+    _execute(
+        root,
+        project,
+        profile,
+        lambda service: service.refresh(),
+        assistant=name if role in HELPERS else None,
+        coworker=role == "coworker",
     )
 
 
@@ -55,13 +85,14 @@ def _existing(root: Path, project: str, profile: str | None) -> list[Existing]:
         service = _service(root, project, name, profile)
         view = service.session_status()
         if view.binding:
-            rows.append(Existing(name, service, view, "assistant"))
+            role = "coworker" if helper_role(root, project, name) == "coworker" else "assistant"
+            rows.append(Existing(name, service, view, role))
     return rows
 
 
 def _bootstrap(rows: list[Existing]) -> AgentPlan:
     entries: list[AgentSpec] = []
-    names = {row.name for row in rows if row.role == "assistant"}
+    names = {row.name for row in rows if row.role in HELPERS}
     for row in rows:
         assert row.view.binding
         name = row.name
@@ -146,9 +177,15 @@ def _edit(plan: AgentPlan, existing: AgentSpec | None = None) -> AgentSpec:
         if existing
         else ("assistant" if any(entry.role == "primary" for entry in plan.entries) else "primary")
     )
-    role = str(typer.prompt("Role (primary/assistant)", default=role_default)).strip()
+    role = str(typer.prompt("Role (primary/assistant/coworker)", default=role_default)).strip()
+    if role == "co-worker":
+        role = "coworker"
     default_name = (
-        "main" if role == "primary" else ("gemini" if agent == "antigravity" else agent + "-helper")
+        "main"
+        if role == "primary"
+        else "impl"
+        if role == "coworker"
+        else ("gemini" if agent == "antigravity" else agent + "-helper")
     )
     name = (
         existing.name
@@ -214,10 +251,10 @@ def _apply(
     profile: str | None,
     mode: str,
 ) -> None:
-    from toulmin.cli.aoe import _execute, open_scope
+    from toulmin.cli.aoe import open_scope
 
     current = _current(rows, spec)
-    helper = next((row for row in rows if row.role == "assistant" and row.name == spec.name), None)
+    helper = next((row for row in rows if row.role in HELPERS and row.name == spec.name), None)
     promote = spec.role == "primary" and helper is not None
     changes = current is not None and not _matches(current, spec) or promote
     archives: list[Existing] = []
@@ -231,7 +268,7 @@ def _apply(
     ):
         archives.append(current)
     former = next((row for row in rows if row.role == "primary" and row.name == spec.name), None)
-    if spec.role == "assistant" and former is not None:
+    if spec.role in HELPERS and former is not None:
         archives.append(former)
         changes = True
     handoff = _handoff(root, project) if any(row.role == "primary" for row in archives) else None
@@ -290,7 +327,6 @@ def _apply(
     if not spec.enabled:
         typer.echo("Agent disabled; no conversation started. Other agents are unchanged.")
         return
-    assistant = spec.name if spec.role == "assistant" else None
     if (
         mode == "refresh"
         and current
@@ -298,7 +334,7 @@ def _apply(
         and current.view.session
         and current.view.session.state == "live"
     ):
-        _execute(root, project, profile, lambda service: service.refresh(), assistant=assistant)
+        _refresh(root, project, profile, spec.name, spec.role)
         return
     new_session = current is not None and (
         changes or current.view.session is None or current.view.session.state != "live"
@@ -321,7 +357,7 @@ def _apply(
         project,
         profile,
         spec.agent,
-        assistant=assistant,
+        **_target(spec.name, spec.role),
         model=spec.model,
         new_session=new_session,
         attach=mode == "open",
@@ -332,7 +368,7 @@ def _apply(
 
 def run(root: Path, project: str, profile: str | None = None, *, mode: str = "open") -> None:
     """One menu selection continues; new/config changes get concrete review before mutation."""
-    from toulmin.cli.aoe import _execute, open_scope
+    from toulmin.cli.aoe import open_scope
 
     plan = agent_config.read(root, project)
     rows = _existing(root, project, profile)
@@ -366,6 +402,12 @@ def run(root: Path, project: str, profile: str | None = None, *, mode: str = "op
                 raise FormatError("Invalid project agent number")
             previous = plan.entries[number - 1]
         spec = _edit(plan, previous)
+        saved_role = helper_role(root, project, spec.name)
+        if spec.role in HELPERS and saved_role not in (None, spec.role):
+            raise FormatError(
+                f"{spec.name} already exists as {saved_role}; roles never change in place. "
+                "Choose another name. Configuration unchanged"
+            )
         proposed = plan.with_entry(spec)
         typer.echo("Will save " + str(agent_config.path(root, project)))
         for entry in proposed.entries:
@@ -388,11 +430,10 @@ def run(root: Path, project: str, profile: str | None = None, *, mode: str = "op
         and current.view.session.state == "live"
     ):
         _check_config(root, project, plan)
-        assistant = spec.name if spec.role == "assistant" else None
         if mode == "refresh":
-            _execute(root, project, profile, lambda service: service.refresh(), assistant=assistant)
+            _refresh(root, project, profile, spec.name, spec.role)
         else:
-            open_scope(root, project, profile, None, assistant=assistant, attach=True)
+            open_scope(root, project, profile, None, **_target(spec.name, spec.role), attach=True)
         return
     if current and spec.enabled and not _matches(current, spec):
         typer.echo("Project configuration differs from this running conversation.")
@@ -400,21 +441,10 @@ def run(root: Path, project: str, profile: str | None = None, *, mode: str = "op
             "Continue the current conversation without applying configuration?", default=True
         ):
             if mode == "refresh":
-                _execute(
-                    root,
-                    project,
-                    profile,
-                    lambda service: service.refresh(),
-                    assistant=current.name if current.role == "assistant" else None,
-                )
+                _refresh(root, project, profile, current.name, current.role)
             else:
                 open_scope(
-                    root,
-                    project,
-                    profile,
-                    None,
-                    assistant=current.name if current.role == "assistant" else None,
-                    attach=True,
+                    root, project, profile, None, **_target(current.name, current.role), attach=True
                 )
             return
     _apply(root, project, plan, spec, rows, profile, mode)

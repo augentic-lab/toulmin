@@ -20,9 +20,11 @@ from toulmin.cli.aoe import (
     Assistant,
     Attach,
     CodexSandbox,
+    Coworker,
     Model,
     NewSession,
     Profile,
+    SharedOk,
     agy_options,
     open_scope,
 )
@@ -237,6 +239,8 @@ def open_research(
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
+    shared_worktree_ok: SharedOk = False,
     agy: Agy = False,
     model: Model = None,
     workspace: Annotated[
@@ -254,6 +258,12 @@ def open_research(
     inferred from a child directory. Without a terminal, keep workspace scope. Preferences
     come from `toulmin config show`; `toulmin projects` lists the current workspace's children.
     """
+    if coworker is not None and (agy or assistant is not None or workspace):
+        raise typer.BadParameter(
+            "--coworker needs a project and cannot be combined with --assistant, --agy or "
+            "--workspace",
+            param_hint="--coworker",
+        )
     agent, assistant, attach = agy_options(
         agy, agent, assistant, attach, codex_sandbox=codex_sandbox
     )
@@ -341,6 +351,7 @@ def open_research(
             (
                 agy,
                 assistant is not None,
+                coworker is not None,
                 agent is not None,
                 new_session,
                 model is not None,
@@ -356,7 +367,22 @@ def open_research(
         except (AoEError, OSError, ValueError) as error:
             raise _fail(str(error)) from error
         return
-    if model is not None:
+    if coworker is not None:
+        if project is None:
+            raise _fail("--coworker needs a project: toulmin open PROJECT --coworker NAME")
+        open_scope(
+            base,
+            project,
+            profile,
+            agent,
+            new_session=new_session,
+            attach=attach,
+            codex_sandbox=codex_sandbox,
+            model=model,
+            coworker=coworker,
+            shared_worktree_ok=shared_worktree_ok,
+        )
+    elif model is not None:
         open_scope(
             base,
             project,

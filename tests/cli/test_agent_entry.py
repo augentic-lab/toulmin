@@ -554,3 +554,37 @@ def test_edit_menu_adopts_preferences_and_applies_reviewed_primary_model_change(
     )
     assert fake.archived == [old.session.id] and fake.models[-1] == "fixture-id"
     assert service.status().binding.agent == "antigravity"
+
+
+def test_menu_configures_a_coworker_in_the_shared_tree(configured, tmp_path):
+    from tests.unit.test_aoe_sources import associate
+    from toulmin.application.assistants import AoECoworker
+
+    root, fake = configured
+    source = tmp_path / "shared-source"
+    source.mkdir()
+    associate(root, source)
+    service, view = main(root, fake)
+    before = service.binding_path.read_bytes()
+    result = run(root, "n\nclaude\n\ncoworker\nimpl\ny\ny\ny\nimpl\n")
+    assert result.exit_code == 0, result.output
+    assert "Role (primary/assistant/coworker)" in result.output
+    assert "Type the co-worker name to confirm" in result.output
+    spec = agent_config.read(root, "demo").entries[-1]
+    assert (spec.name, spec.role, spec.agent) == ("impl", "coworker", "claude")
+    worker = AoECoworker(root, "demo", "impl", fake).status()
+    assert worker.session.path == source == view.session.path
+    assert service.binding_path.read_bytes() == before and fake.archived == []
+    # The listing shows it with its role; choosing it again reuses it without confirmation.
+    again = run(root, "2\n")
+    assert again.exit_code == 0, again.output
+    assert "coworker | enabled" in again.output and "Type the co-worker" not in again.output
+    # A role never changes in place, even through configuration.
+    refused = run(root, "n\nclaude\n\nassistant\nimpl\n")
+    assert refused.exit_code != 0 and "already exists" in refused.output
+    saved = agent_config.read(root, "demo")
+    lost = AgentPlan(tuple(e for e in saved.entries if e.name != "impl"), saved.sha256)
+    agent_config.save(root, "demo", lost)  # configuration forgot it; the identity remains
+    again = run(root, "n\nclaude\n\nassistant\nimpl\ny\n")
+    assert again.exit_code != 0 and "roles never change in place" in again.output
+    assert all(e.name != "impl" for e in agent_config.read(root, "demo").entries)

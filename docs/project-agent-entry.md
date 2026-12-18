@@ -40,7 +40,16 @@ enabled = true
 agent = "antigravity"
 role = "assistant"
 enabled = true
+
+[agents.impl]          # CW3: shares the primary's working tree
+agent = "claude"
+role = "coworker"
+enabled = true
 ```
+
+`role = "coworker"` needs a project working source; applying it from the menu still asks
+for the typed co-worker name. A name keeps its role: changing an existing assistant to a
+co-worker (or back) is refused; archive it and choose another name.
 
 Open/refresh reads the file anew. A menu separates continuing the current session from
 applying desired changes. Adding/editing configuration shows the proposed values and

@@ -269,6 +269,16 @@ The same assistant name resumes its own conversation. `toulmin aoe assistants NA
 lists the primary and assistants. Assistants keep separate drafts and explicitly share
 unconfirmed notes; refresh the primary to read them. See [assistant workflow](native-assistants.md).
 
+When a second agent should edit the same code as the primary, open a co-worker:
+`toulmin open NAME --coworker impl --agent claude`. It works in the primary's working
+tree (the project needs a working source), has its own context, receipt and drafts, and
+is listed by `toulmin aoe assistants NAME`. Creation shows the shared path and asks you
+to type the name (`--shared-worktree-ok` without a terminal). Both agents' edits mix in
+one tree: review `git diff` before committing. Co-workers do not commit or push unless
+you ask; their `aoe share --coworker impl` notes include the tree's git status. Use
+`--codex-sandbox workspace-write` at creation if a Codex co-worker needs write access.
+See [native co-workers](native-coworkers.md).
+
 - The agent only proposes. Every formal change is applied by you in `decide` or with
   `--confirm`; agreeing in chat records nothing.
 - The agent does not commit, push or change the stage.

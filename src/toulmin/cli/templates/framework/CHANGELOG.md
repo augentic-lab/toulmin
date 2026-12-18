@@ -1,5 +1,11 @@
 # Framework changes
 
+- CW2/CW3 co-workers (2026-12-18): `toulmin open NAME --coworker LABEL` adds a named
+  agent that edits the primary's working tree with its own context, receipt and drafts.
+  Creation asks you to type its name; it never commits or pushes unless asked; its shared
+  notes carry the tree's git status. `aoe assistants`, status and the primary's guide show
+  who shares the tree. Research records and rulings are unchanged.
+
 - PF1 intake preparation (2026-11-19): earlier creation/source/pin checks and actionable
   input/inspection errors; this attempt's ordinary pre-seal failures are preserved under
   runs/preparation-failures/ and are not queued. Sealed and interrupted records retain

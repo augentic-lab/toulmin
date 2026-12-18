@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from toulmin.application.aoe import AoEWorkspace
 
 
+ROLES = ("primary", "assistant", "coworker")  # CW3: co-workers share the primary's tree
+
+
 @dataclass(frozen=True)
 class AgentSpec:
     name: str
@@ -31,7 +34,7 @@ class AgentSpec:
     def validate(self) -> None:
         if not isinstance(self.name, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", self.name):
             raise FormatError("Agent entry name must match [a-z][a-z0-9_-]{0,31}")
-        if self.agent not in NATIVE_AGENTS or self.role not in ("primary", "assistant"):
+        if self.agent not in NATIVE_AGENTS or self.role not in ROLES:
             raise FormatError("Agent entry has unsupported agent/role")
         if type(self.enabled) is not bool:
             raise FormatError("Agent enabled must be boolean")

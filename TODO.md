@@ -714,8 +714,9 @@ The researcher asked for an advanced assistant that shares the primary's worktre
 own context and receipt, named co-worker. Design: docs/native-coworkers.md.
 
 - [x] CW1 — Design (documentation only): roles, workflow, D1–D8, lifecycle, risks, slices.
-- [ ] CW1 review — Researcher rules on D1–D8.
-- [ ] CW2 — Role, entry, shared-source launch, confirmation, guide and context (after authorization).
-- [ ] CW3 — Visibility, primary guide section, agents.toml role and menu (after authorization).
+- [x] CW1 review — Researcher accepted D1–D8 (2026-12-18).
+- [x] CW2 — Role, entry, shared-source launch, confirmation, guide and context (2026-12-18; fake clients).
+- [x] CW3 — Visibility, primary guide section, agents.toml role and menu (2026-12-18; fake clients; the card has no session line, so the shared-tree notice sits above it).
+- [ ] CW researcher usability acceptance on a real project.
 - [ ] CW4 — Agent-run trial on a temporary source-backed workspace (after authorization; not acceptance).
 

@@ -54,6 +54,22 @@ Assistant = Annotated[
         "--assistant", help="Named assistant of the selected scope; omitted selects the primary."
     ),
 ]
+Coworker = Annotated[
+    str | None,
+    typer.Option(
+        "--coworker",
+        help="Named co-worker of a source-backed project: edits the primary's working tree "
+        "with its own context and receipt.",
+    ),
+]
+SharedOk = Annotated[
+    bool,
+    typer.Option(
+        "--shared-worktree-ok",
+        help="Confirm creating a co-worker that edits the primary's working tree without a "
+        "terminal prompt.",
+    ),
+]
 Agy = Annotated[
     bool,
     typer.Option(
@@ -126,6 +142,24 @@ def _workspace(
     return AoEWorkspace(root, project, client=None, default_profile=default_profile())
 
 
+def helper_flag(root: Path, project: str | None, name: str) -> str:
+    """``--coworker`` or ``--assistant`` for a named helper, from its saved role."""
+    from toulmin.application.assistants import helper_role
+
+    try:
+        return "--coworker" if helper_role(root, project, name) == "coworker" else "--assistant"
+    except (OSError, ValueError):
+        return "--assistant"  # the helper's own commands report a damaged identity
+
+
+def helper_selection(assistant: str | None, coworker: str | None) -> tuple[str | None, bool]:
+    if assistant is not None and coworker is not None:
+        raise typer.BadParameter(
+            "give --assistant or --coworker, not both", param_hint="--coworker"
+        )
+    return (coworker, True) if coworker is not None else (assistant, False)
+
+
 def _refresh_command(
     root: Path, project: str | None, profile: str | None, assistant: str | None = None
 ) -> str:
@@ -133,7 +167,7 @@ def _refresh_command(
     if profile is not None:
         args.extend(("--profile", profile))
     if assistant is not None:
-        args.extend(("--assistant", assistant))
+        args.extend((helper_flag(root, project, assistant), assistant))
     return shlex.join(args)
 
 
@@ -216,6 +250,29 @@ def _card(root: Path, project: str) -> str | None:
         return None
 
 
+def _shared_line(view: WorkspaceView) -> str:
+    path = view.session.path if view.session is not None else None
+    where = f" {path}" if path is not None else ""
+    return (
+        f"Shared working tree{where}: its edits are not separated from the primary's; "
+        "review git diff before committing."
+    )
+
+
+def _coworkers_here(root: Path, project: str) -> list[str]:
+    """Names of the project's co-workers, for the primary's view (CW3)."""
+    from toulmin.application.assistants import helper_role, scope_assistants
+
+    try:
+        return [
+            name
+            for name in scope_assistants(root, project)
+            if helper_role(root, project, name) == "coworker"
+        ]
+    except (OSError, ValueError):
+        return []
+
+
 def _present(
     view: WorkspaceView,
     root: Path,
@@ -228,8 +285,16 @@ def _present(
     say = sayer()
     say(f"Root: {root.absolute()}")
     say("Scope: " + ("Workspace" if project is None else f"Project: {project}") + "\n")
-    if view.assistant:
+    if view.coworker and view.assistant:
+        say(f"Session role: co-worker {view.assistant} | primary is unchanged")
+        say(_shared_line(view))
+        say("")
+    elif view.assistant:
         say(f"Session role: assistant {view.assistant} | primary is unchanged\n")
+    elif project is not None:
+        sharing = _coworkers_here(root, project)
+        if sharing:
+            say(f"Shared working tree: co-worker(s) {', '.join(sharing)} edit it too\n")
     shown = _card(root, project) if card and project is not None else None
     if shown is not None:
         typer.echo(colour(shown), nl=False)  # laid out to the terminal width already
@@ -305,6 +370,7 @@ def _execute(
     recovery_on_error: bool = False,
     card: bool = True,  # UX5: every project screen shows the card, not the agent's state card
     assistant: str | None = None,
+    coworker: bool = False,
     required_agent: str | None = None,
     selection: str | None = None,
     selected_model: str | None = None,
@@ -314,14 +380,15 @@ def _execute(
         if assistant is None:
             workspace = _workspace(root, project, profile, offline=offline)
         else:
-            from toulmin.application.assistants import AoEAssistant
+            from toulmin.application.assistants import helper
 
             client = AoEClient(profile) if profile is not None and not offline else None
-            workspace = AoEAssistant(
+            workspace = helper(
                 root,
                 project,
                 assistant,
                 client,
+                coworker=coworker,
                 default_profile=default_profile(),
                 required_agent=required_agent,
             )
@@ -485,6 +552,8 @@ def open_workspace(
     attach: Attach = None,
     codex_sandbox: CodexSandbox = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
+    shared_worktree_ok: SharedOk = False,
     agy: Agy = False,
     model: Model = None,
 ) -> None:
@@ -504,6 +573,8 @@ def open_workspace(
         assistant=assistant,
         agy=agy,
         model=model,
+        coworker=coworker,
+        shared_worktree_ok=shared_worktree_ok,
     )
 
 
@@ -521,8 +592,40 @@ def open_scope(
     model: str | None = None,
     selection: str | None = None,
     check_choice: Callable[[Binding | None], None] | None = None,
+    coworker: str | None = None,
+    shared_worktree_ok: bool = False,
 ) -> None:
     """Shared by ``aoe open`` and ``toulmin open``: flags first, then preferences."""
+    if coworker is not None:
+        if agy or assistant is not None:
+            raise typer.BadParameter(
+                "--coworker cannot be combined with --assistant or --agy",
+                param_hint="--coworker",
+            )
+        if project is None:
+            raise typer.BadParameter(
+                "co-workers belong to a source-backed project; give PROJECT",
+                param_hint="--coworker",
+            )
+        if codex_sandbox is not None:
+            try:
+                validate_mode(codex_sandbox)
+            except ValueError as error:
+                raise typer.BadParameter(str(error), param_hint="--codex-sandbox") from error
+        return _open_coworker(
+            root,
+            project,
+            profile,
+            agent,
+            coworker,
+            new_session=new_session,
+            attach=attach,
+            codex_sandbox=codex_sandbox,
+            model=model,
+            selection=selection,
+            check_choice=check_choice,
+            shared_worktree_ok=shared_worktree_ok,
+        )
     agent, assistant, attach = agy_options(
         agy, agent, assistant, attach, codex_sandbox=codex_sandbox
     )
@@ -602,6 +705,103 @@ def open_scope(
     )
 
 
+def _open_coworker(
+    root: Path,
+    project: str,
+    profile: str | None,
+    agent: str | None,
+    name: str,
+    *,
+    new_session: bool,
+    attach: bool | None,
+    codex_sandbox: str | None,
+    model: str | None,
+    selection: str | None,
+    check_choice: Callable[[Binding | None], None] | None,
+    shared_worktree_ok: bool,
+) -> None:
+    """Create (after typed confirmation) or reuse a co-worker in the primary's tree (CW2)."""
+    from toulmin.application.assistants import AoECoworker
+    from toulmin.application.native_models import validate_model
+
+    if agent is not None and agent not in AGENTS:
+        raise typer.BadParameter("expected codex, claude or antigravity", param_hint="--agent")
+    fallback = default_agent()
+    entering = default_attach() if attach is None else attach
+    deferred: _DeferredOpen = {"defer_startup": True} if entering else {}
+
+    def launch(service: AoEWorkspace) -> WorkspaceView:
+        assert isinstance(service, AoECoworker)
+        validate_model(model)
+        creating = service.creation_agent(agent, new_session, fallback)
+        sandbox = codex_sandbox
+        if creating is not None:
+            _confirm_coworker(service, creating, shared_worktree_ok)
+            saved = service.directory / "launch.json"
+            if creating == "codex" and sandbox is None and not saved.exists() and _interactive():
+                typer.echo(
+                    "Codex launch permissions for this co-worker: workspace-write requests "
+                    "write access to the working tree and the records root; inherit keeps "
+                    "native settings. Native prompts and approvals still apply."
+                )
+                sandbox = (
+                    "workspace-write"
+                    if typer.confirm("Use workspace-write for this co-worker?", default=False)
+                    else "inherit"
+                )
+        elif codex_sandbox is not None:
+            raise FormatError(
+                "Existing co-worker permissions are preserved. Omit --codex-sandbox to reuse "
+                "it; to change them, archive it in AoE, then open --new-session"
+            )
+        return service.open(
+            agent,
+            new_session=new_session,
+            fallback_agent=fallback,
+            codex_sandbox=sandbox,
+            model=model,
+            check_choice=check_choice,
+            **deferred,
+        )
+
+    _execute(
+        root,
+        project,
+        profile,
+        launch,
+        attach=entering,
+        recovery_on_error=True,
+        assistant=name,
+        coworker=True,
+        selection=selection,
+        selected_model=model,
+    )
+
+
+def _confirm_coworker(service: AoEWorkspace, agent: str, confirmed: bool) -> None:
+    from toulmin.application.assistants import AoECoworker
+
+    assert isinstance(service, AoECoworker)
+    where, who = service.shared_tree()
+    typer.echo(f"Co-worker {service.name} ({agent}) will edit the primary's working tree directly:")
+    typer.echo(f"  {where}")
+    typer.echo(f"  {who}")
+    typer.echo(
+        "  Its edits are not separated from the primary's; review `git diff` before committing."
+    )
+    if confirmed:
+        typer.echo("Confirmed by --shared-worktree-ok.")
+        return
+    if not _interactive():
+        raise FormatError(
+            "No interactive terminal: creating a co-worker needs --shared-worktree-ok. "
+            "Nothing was created"
+        )
+    typed = str(typer.prompt("Type the co-worker name to confirm", default="")).strip()
+    if typed != service.name:
+        raise FormatError("Co-worker not confirmed; nothing was created")
+
+
 @app.command("bind")
 def bind_workspace(
     project: Project = None,
@@ -609,6 +809,7 @@ def bind_workspace(
     root: Root = Path("."),
     profile: Profile = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
     session: Annotated[
         str | None,
         typer.Option("--session", help="Session ID; omitted means the current native session."),
@@ -619,6 +820,7 @@ def bind_workspace(
 ) -> None:
     """Bind an existing session and prepare context files without sending a message."""
     project = _select(project, workspace)
+    assistant, is_coworker = helper_selection(assistant, coworker)
     _execute(
         root,
         project,
@@ -626,6 +828,7 @@ def bind_workspace(
         lambda service: service.bind(session, replace_existing=replace_existing),
         bound_only=True,
         assistant=assistant,
+        coworker=is_coworker,
     )
 
 
@@ -636,6 +839,7 @@ def workspace_status(
     root: Root = Path("."),
     profile: Profile = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
     offline: Annotated[
         bool, typer.Option("--offline", help="Read saved files only; do not invoke or require AoE.")
     ] = False,
@@ -645,6 +849,7 @@ def workspace_status(
 ) -> None:
     """Show current research, binding and context receipt state."""
     project = _select(project, workspace)
+    assistant, is_coworker = helper_selection(assistant, coworker)
     _execute(
         root,
         project,
@@ -653,6 +858,7 @@ def workspace_status(
         offline=offline,
         json_output=json_output,
         assistant=assistant,
+        coworker=is_coworker,
     )
 
 
@@ -663,6 +869,7 @@ def refresh_workspace(
     root: Root = Path("."),
     profile: Profile = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
     resend: Annotated[
         bool,
         typer.Option(
@@ -672,6 +879,7 @@ def refresh_workspace(
 ) -> None:
     """Prepare changed research context and submit it only when the native session is ready."""
     project = _select(project, workspace)
+    assistant, is_coworker = helper_selection(assistant, coworker)
     if project is not None:
         from toulmin.application.agent_config import read
 
@@ -697,6 +905,7 @@ def refresh_workspace(
         lambda service: service.refresh(resend=resend),
         recovery_on_error=True,
         assistant=assistant,
+        coworker=is_coworker,
     )
 
 
@@ -708,9 +917,11 @@ def acknowledge_context(
     root: Root = Path("."),
     profile: Profile = None,
     assistant: Assistant = None,
+    coworker: Coworker = None,
 ) -> None:
     """Record a context-read receipt; this does not approve research changes."""
     project = _select(project, workspace)
+    assistant, is_coworker = helper_selection(assistant, coworker)
     _execute(
         root,
         project,
@@ -718,6 +929,7 @@ def acknowledge_context(
         lambda service: service.acknowledge(token),
         offline=True,
         assistant=assistant,
+        coworker=is_coworker,
     )
 
 
@@ -731,20 +943,22 @@ def list_assistants(
         bool, typer.Option("--json", help="Print primary and assistant state as JSON.")
     ] = False,
 ) -> None:
-    """List the selected scope's primary and named persistent assistant sessions."""
-    from toulmin.application.assistants import AoEAssistant, scope_assistants
+    """List the scope's primary, co-workers and named persistent assistant sessions."""
+    from toulmin.application.assistants import helper, helper_role, scope_assistants
 
     project = _select(project, workspace)
     try:
         services = [AoEWorkspace(root, project)] + [
-            AoEAssistant(root, project, name) for name in scope_assistants(root, project)
+            helper(root, project, name, coworker=helper_role(root, project, name) == "coworker")
+            for name in scope_assistants(root, project)
         ]
         views = [service.status(check_session=not offline) for service in services]
         if json_output:
             typer.echo(json.dumps([asdict(view) for view in views], indent=2, default=str))
         else:
             for view in views:
-                role = f"assistant {view.assistant}" if view.assistant else "primary"
+                kind = "co-worker" if view.coworker else "assistant"
+                role = f"{kind} {view.assistant}" if view.assistant else "primary"
                 binding = view.binding
                 identity = (
                     f"{binding.agent} | {binding.profile}/{binding.session_id or 'unresolved'}"
@@ -752,6 +966,8 @@ def list_assistants(
                     else "no local binding"
                 )
                 typer.echo(f"{role}: {identity} | {view.context_status}")
+                if view.coworker:
+                    typer.echo(f"  {_shared_line(view)}")
                 if view.assistant:
                     from toulmin.core.scope import Scope
 
@@ -768,22 +984,33 @@ def list_assistants(
 
 @app.command("share")
 def share_assistant_result(
-    assistant: Annotated[str, typer.Option("--assistant", help="Assistant that owns the draft.")],
     input_path: Annotated[
         str, typer.Option("--input", help="Own draft path relative to records root.")
     ],
+    assistant: Annotated[
+        str | None, typer.Option("--assistant", help="Assistant that owns the draft.")
+    ] = None,
+    coworker: Annotated[
+        str | None, typer.Option("--coworker", help="Co-worker that owns the draft.")
+    ] = None,
     project: Project = None,
     workspace: Workspace = False,
     root: Root = Path("."),
     profile: Profile = None,
 ) -> None:
-    """Freeze an unconfirmed assistant note for the primary's next explicit refresh."""
-    from toulmin.application.assistants import AoEAssistant
+    """Freeze an unconfirmed assistant or co-worker note for the primary's next refresh.
+
+    A co-worker's note also records the shared working tree's git status at share time.
+    """
+    from toulmin.application.assistants import helper
 
     project = _select(project, workspace)
+    name, is_coworker = helper_selection(assistant, coworker)
+    if name is None:
+        raise typer.BadParameter("give --assistant NAME or --coworker NAME")
     try:
         client = AoEClient(profile) if profile else None
-        service = AoEAssistant(root, project, assistant, client)
+        service = helper(root, project, name, client, coworker=is_coworker)
         path = service.share(input_path)
         typer.echo(f"Shared unconfirmed note: {path.relative_to(service.root)}")
         typer.echo(

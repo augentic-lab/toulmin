@@ -1,10 +1,11 @@
 # Native co-workers (CW1 design)
 
-Status: design only, written 2026-12-18 after the researcher asked for an advanced
+Status: CW1 design written 2026-12-18 after the researcher asked for an advanced
 assistant that "shares the same worktree but must carry context and receipts", named
-co-worker ("按你的建议，开始写 CW1 设计"). Decisions D1–D8 below await the researcher's
-review. CW2–CW4 implementation requires separate authorization. Nothing here changes
-code, bindings or research data.
+co-worker ("按你的建议，开始写 CW1 设计"). The researcher accepted D1–D8 and authorized
+CW2 and CW3 ("按你的建议，全部接受，开始 CW2 和 CW3"); both are implemented with fake
+AoE/native clients on temporary source-backed fixtures (see "Implementation notes").
+CW4 (agent-run trial) and researcher usability acceptance remain pending.
 
 ## Why
 
@@ -102,3 +103,28 @@ and create); automatic yolo (permission choices stay with the operator).
 | CW4 | Agent-run trial on a temporary source-backed workspace: primary and one co-worker editing one repository, receipts, share with git status | Evidence under `~/notes/toulmin/`; not acceptance |
 
 Researcher usability acceptance on a real project remains the researcher's ruling.
+
+## Implementation notes (CW2/CW3, 2026-12-18)
+
+- Code: `AoECoworker` in `src/toulmin/application/assistants.py` (a subclass of the
+  assistant), `helper()`/`helper_role()` select the saved role, `coworker-guide.md` is
+  its guide. CLI: `--coworker` on `toulmin open`, `aoe open/bind/status/refresh/ack/share`;
+  `--shared-worktree-ok` for non-interactive creation.
+- Files: the identity record `projects/P/.aoe/assistants/NAME/assistant.json` has
+  `"role": "coworker"`, `cwd` (the working source), its filesystem identity, `source_id`
+  and `source_identity`; bindings stay version 2. `launch.json` beside it holds the
+  co-worker's Codex choice. Older Toulmin versions see a role mismatch and refuse.
+- Codex choice (D3): an explicit `--codex-sandbox`, else the co-worker's saved choice,
+  else `inherit` (no sandbox argument), asked interactively at creation. It is never
+  inherited from the primary's saved choice, so a co-worker never gets more than asked.
+- Checkout guard: the primary and the project's bound co-workers may share the working
+  source; any other live session there is still a conflict. A co-worker left behind by a
+  source change keeps its session claim but does not block the primary.
+- Visibility (D7): `aoe assistants` lists `co-worker NAME` with the shared path; a co-worker
+  screen states its role and the shared tree; the primary's AoE project screens print
+  "Shared working tree: co-worker(s) …". The project card itself has no session line, so
+  the notice sits above the card instead of in it. The primary guide (`project-guide.md`)
+  names co-workers and the git rules; guide freshness delivers it on explicit refresh.
+- OE1: `agents.toml` accepts `role = "coworker"`; the menu offers it and refuses to change
+  an existing name's role.
+- Workspace-scope co-workers (CW-W) are not built and are refused.

@@ -134,6 +134,7 @@ class WorkspaceView:
     model: ModelReport | None = None  # WX3: as reported by the native session log
     usage: SessionUsage | None = None  # R6: token totals from the same log
     assistant: str | None = None  # GM3: None retains the existing primary role
+    coworker: bool = False  # CW2: the named helper edits the primary's working tree
 
 
 @dataclass(frozen=True)
@@ -420,6 +421,10 @@ class AoEWorkspace:
             stack.close()
             raise
 
+    def _claim(self) -> Binding | None:
+        """The saved binding as a session claim, for uniqueness checks by other scopes."""
+        return self._read(allow_moved=True)
+
     def _read(self, *, allow_moved: bool = False) -> Binding | None:
         path = self.repository.path(self.binding_relative)
         if not path.exists():
@@ -668,7 +673,7 @@ class AoEWorkspace:
         for service in local_assistants(self.root):
             if service.binding_relative == self.binding_relative:
                 continue
-            saved = service._read(allow_moved=True)
+            saved = service._claim()
             if saved and saved.profile == profile and saved.session_id == session_id:
                 raise FormatError(
                     "Session already bound to assistant "
@@ -1412,7 +1417,9 @@ class AoEWorkspace:
                             self.project,
                             agent,
                             title=binding.title or f"Toulmin: {self.project}",
-                            add_directory=self.root if binding.version in {3, 4} else None,
+                            add_directory=self.root
+                            if binding.version in {3, 4}
+                            else self._launch_add_directory(),
                             native_launcher=launcher,
                             **model_options,
                         )
@@ -1442,9 +1449,27 @@ class AoEWorkspace:
                             **options,
                         )
                     else:
-                        session = client.create(
-                            self._cwd(), self.project, agent, title=binding.title, **model_options
-                        )
+                        extra: _CodexLaunchOptions = {}
+                        if "model" in model_options:
+                            extra["model"] = model_options["model"]
+                        if "group" in model_options:
+                            extra["group"] = model_options["group"]
+                        if sandbox == "workspace-write":
+                            extra["codex_sandbox"] = sandbox  # CW2 co-workers only
+                        added = self._launch_add_directory()
+                        if added is None:  # assistants and v1/v2 primaries: unchanged call
+                            session = client.create(
+                                self._cwd(), self.project, agent, title=binding.title, **extra
+                            )
+                        else:
+                            session = client.create(
+                                self._cwd(),
+                                self.project,
+                                agent,
+                                title=binding.title,
+                                add_directory=added,
+                                **extra,
+                            )
                 except AoEError as error:
                     sid = getattr(error, "session_id", None)
                     binding = replace(binding, session_id=sid, message=str(error))
@@ -1693,16 +1718,30 @@ class AoEWorkspace:
                 return
             time.sleep(self.startup_poll)
 
+    def _checkout_source(self) -> ResolvedSource | None:
+        """The working source whose checkout this session uses, if any."""
+        return self._source()
+
+    def _companions(self) -> set[tuple[str, str]]:
+        """(profile, session) pairs allowed to share this checkout: the scope's co-workers."""
+        from toulmin.application.assistants import coworker_sessions
+
+        return coworker_sessions(self.root, self.project)
+
+    def _launch_add_directory(self) -> Path | None:
+        """An extra native directory for version 1/2 launches; none by default."""
+        return None
+
     def _checkout_available(self, client: AoEClient, own: str | None = None) -> None:
-        if self._source() is None:
+        source = self._checkout_source()
+        if source is None:
             return
         cwd = self._cwd()
         local = self.repository.path(SOURCE_LOCAL)
         if local.exists():
             bindings = parse_bindings(local.read_bytes())
-            source = self._source()
-            assert source is not None
             checkout_conflicts(bindings, source.source_id, cwd, filesystem_identity(cwd))
+        companions = self._companions()
         identity = filesystem_identity(cwd)
         conflicts = []
         for profile, session in client.list_all_sessions():
@@ -1713,6 +1752,7 @@ class AoEWorkspace:
                 same
                 and session.state == "live"
                 and (session.id != own or profile != client.profile)
+                and (profile, session.id) not in companions
             ):
                 conflicts.append(f"{profile}/{session.id}")
         if conflicts:

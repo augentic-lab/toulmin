@@ -481,7 +481,8 @@ def test_project_context_walks_the_research_loop_without_confirming(root, fake):
         "toulmin draft ruling NAME --object ID" in guide and "Never read Toulmin's source" in guide
     )
     assert "guide.md" in json.loads((archive / "manifest.json").read_text())["files"]
-    assert "guide.md" in context and len(guide.encode()) < 8000
+    # Compact guide (R2); 8 KiB since CW3 added the co-worker rule for shared trees.
+    assert "guide.md" in context and len(guide.encode()) <= 8192
     state = (root / stored(root, "scheduling")["context"] / "state.md").read_text()
     assert "GATES" in state and "G1 -> critique: not met" in state
     template = (root / "AGENTS.md").read_text()

@@ -315,6 +315,19 @@ receipt may hold the writer lock when send returns: L3 retries completion bookke
 only, preserves a newer receipt/context, and never retries the message implicitly.
 Contract and verification boundaries: docs/native-assistants.md in the development repository.
 
+### CW2/CW3 project co-workers
+
+Reason: the researcher wants a second persistent agent that edits the same code as the
+primary while keeping its own context and receipt. A co-worker (`--coworker NAME`) is a
+named helper of a source-backed project whose native cwd is the primary's working source,
+with the records root added for its drafts and receipt. It is refused without a working
+source and when the pinned source changes; creation requires typing its name (or
+`--shared-worktree-ok`). It may edit, build and test but does not commit, push, switch
+branches, rebase, stash, reset or clean unless asked; research records stay read-only by
+guidance, as for assistants. Its shared notes add the tree's `git status` at share time,
+labelled not attributable per session. Roles never change in place. A Codex sandbox
+choice is explicit or saved per co-worker, never inherited. L1/L2 formats are unchanged.
+
 ## Workspace-first contracts (WI1; implemented in parts from WI2)
 
 Reason: the researcher accepted the workspace-first state design, operation scheme and
